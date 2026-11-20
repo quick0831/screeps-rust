@@ -15,7 +15,7 @@ use crate::transport::solver::solve;
 use crate::transport::task::TransportAllocation;
 
 pub struct TransportAllocator {
-    pub(super) id_counter: u16,
+    id_counter: u16,
     pub(super) creeps: Vec<Info>,
     pub(super) imports: Vec<ImportInfo>,
     pub(super) exports: Vec<ExportInfo>,

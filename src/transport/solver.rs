@@ -13,11 +13,12 @@ use crate::transport::task::TransportAllocation;
 use crate::utils::PriorityQueue;
 
 pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
-    let mut alloc = vec![None; allocator.id_counter as usize];
+    let mut alloc = vec![None; allocator.creeps.len()];
 
     // Remove corresponded amount already queued
-    for info in &allocator.creeps {
+    for (id, info) in allocator.creeps.iter().enumerate() {
         let Some(task) = info.task else { continue };
+        alloc[id] = Some(task);
         match task {
             TransportTask::Pickup(id) => {
                 if let Some(export) = allocator.exports.iter_mut().find(|ex| ex.target.id() == id) {

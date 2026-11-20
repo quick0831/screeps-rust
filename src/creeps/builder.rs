@@ -59,9 +59,7 @@ impl RoleTrait for Builder {
         path_finder: &mut PathFinder,
         transport: &TransportAllocation,
     ) {
-        if self.fetch_task.is_none()
-            && let Some(handle) = &self.task_handle
-        {
+        if let Some(handle) = &self.task_handle {
             self.fetch_task = handle.resolve(transport);
         }
 

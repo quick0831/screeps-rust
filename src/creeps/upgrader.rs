@@ -47,9 +47,7 @@ impl RoleTrait for Upgrader {
         path_finder: &mut PathFinder,
         transport: &TransportAllocation,
     ) {
-        if self.task.is_none()
-            && let Some(handle) = &self.task_handle
-        {
+        if let Some(handle) = &self.task_handle {
             self.task = handle.resolve(transport);
         }
 
