@@ -86,7 +86,7 @@ impl RoleTrait for Builder {
                     }
                 }
             },
-            (BuilderState::Fetch, _, Some(TransportTask::Pickup(id))) => {
+            (BuilderState::Fetch, _, Some(TransportTask::Pickup { id, res: _ })) => {
                 if let Some(target) = id.resolve() {
                     let err = creep.withdraw(&target, ResourceType::Energy, None);
                     if let Err(WithdrawErrorCode::NotInRange) = err {

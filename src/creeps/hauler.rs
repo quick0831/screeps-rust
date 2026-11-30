@@ -1,5 +1,4 @@
 use screeps::Creep;
-use screeps::ResourceType;
 use screeps::action_error_codes::TransferErrorCode;
 use screeps::action_error_codes::WithdrawErrorCode;
 use screeps::prelude::*;
@@ -48,9 +47,9 @@ impl RoleTrait for Hauler {
         }
 
         match self.task {
-            Some(TransportTask::Pickup(id)) => {
+            Some(TransportTask::Pickup { id, res }) => {
                 if let Some(target) = id.resolve() {
-                    let err = creep.withdraw(&target, ResourceType::Energy, None);
+                    let err = creep.withdraw(&target, res, None);
                     if let Err(WithdrawErrorCode::NotInRange) = err {
                         path_finder.move_to(creep, target.pos(), 1);
                     } else {
@@ -61,9 +60,9 @@ impl RoleTrait for Hauler {
                     self.task = None;
                 }
             }
-            Some(TransportTask::Supply(id)) => {
+            Some(TransportTask::Supply { id, res }) => {
                 if let Some(target) = id.resolve() {
-                    let err = creep.transfer(&target, ResourceType::Energy, None);
+                    let err = creep.transfer(&target, res, None);
                     if let Err(TransferErrorCode::NotInRange) = err {
                         path_finder.move_to(creep, target.pos(), 1);
                     } else {

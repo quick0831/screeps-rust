@@ -1,9 +1,11 @@
 mod alloc;
 mod resource;
 mod solver;
+mod store;
 mod task;
 
 pub use alloc::TransportAllocator;
+pub use store::Store;
 pub use task::BidirTaskHandle;
 pub use task::ExportTaskHandle;
 pub use task::ImportTaskHandle;

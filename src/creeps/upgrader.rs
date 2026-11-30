@@ -58,7 +58,7 @@ impl RoleTrait for Upgrader {
             {
                 path_finder.move_to(creep, &controller, 3);
             }
-        } else if let Some(TransportTask::Pickup(id)) = self.task {
+        } else if let Some(TransportTask::Pickup { id, res: _ }) = self.task {
             if let Some(target) = id.resolve() {
                 let err = creep.withdraw(&target, ResourceType::Energy, None);
                 if let Err(WithdrawErrorCode::NotInRange) = err {

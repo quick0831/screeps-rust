@@ -1,3 +1,4 @@
+use screeps::ResourceType;
 use serde::{Deserialize, Serialize};
 
 use crate::transport::resource::ResourceExportId;
@@ -71,9 +72,15 @@ pub enum Priority {
     High,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", tag = "task")]
 pub enum TransportTask {
-    Pickup(ResourceExportId),
-    Supply(ResourceImportId),
+    Pickup {
+        id: ResourceExportId,
+        res: ResourceType,
+    },
+    Supply {
+        id: ResourceImportId,
+        res: ResourceType,
+    },
 }

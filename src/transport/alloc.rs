@@ -8,6 +8,7 @@ use crate::transport::BidirTaskHandle;
 use crate::transport::ExportTaskHandle;
 use crate::transport::ImportTaskHandle;
 use crate::transport::Priority;
+use crate::transport::Store;
 use crate::transport::TransportTask;
 use crate::transport::resource::ResourceExport;
 use crate::transport::resource::ResourceImport;
@@ -32,17 +33,17 @@ pub(super) enum TaskType {
 pub(super) struct Info {
     pub task: Option<TransportTask>,
     pub size: u8,
-    pub used_capacity: u32,
-    pub free_capacity: u32,
     pub pos: Position,
     pub spawning: bool,
     pub task_type: TaskType,
+    pub store: Store,
 }
 
 #[derive(Debug)]
 pub(super) struct ImportInfo {
     pub target: ResourceImport,
     pub priority: Priority,
+    pub res: ResourceType,
     pub amount: u32,
     pub pos: Position,
 }
@@ -51,7 +52,7 @@ pub(super) struct ImportInfo {
 pub(super) struct ExportInfo {
     pub target: ResourceExport,
     pub priority: Priority,
-    pub amount: u32,
+    pub store: Store,
     pub pos: Position,
 }
 
@@ -86,11 +87,10 @@ impl TransportAllocator {
         self.creeps.push(Info {
             task,
             size,
-            used_capacity: creep.store().get_used_capacity(None),
-            free_capacity: creep.store().get_free_capacity(None) as u32,
             pos: creep.pos(),
             spawning: creep.spawning(),
             task_type: TaskType::Bidir,
+            store: creep.store().into(),
         });
 
         BidirTaskHandle::new(self.next_id())
@@ -111,11 +111,10 @@ impl TransportAllocator {
         self.creeps.push(Info {
             task,
             size,
-            used_capacity: creep.store().get_used_capacity(None),
-            free_capacity: creep.store().get_free_capacity(None) as u32,
             pos: creep.pos(),
             spawning: creep.spawning(),
             task_type: TaskType::Import,
+            store: creep.store().into(),
         });
 
         ImportTaskHandle::new(self.next_id())
@@ -136,11 +135,10 @@ impl TransportAllocator {
         self.creeps.push(Info {
             task,
             size,
-            used_capacity: creep.store().get_used_capacity(None),
-            free_capacity: creep.store().get_free_capacity(None) as u32,
             pos: creep.pos(),
             spawning: creep.spawning(),
             task_type: TaskType::Export,
+            store: creep.store().into(),
         });
 
         ExportTaskHandle::new(self.next_id())
@@ -148,26 +146,32 @@ impl TransportAllocator {
 
     pub fn register_export(&mut self, export: impl Into<ResourceExport>, priority: Priority) {
         let target = export.into();
-        let amount = target.store().get(ResourceType::Energy).unwrap_or(0);
+        let store: Store = target.store().into();
         let pos = target.pos();
-        if amount > 0 {
+        if !store.is_empty() {
             self.exports.push(ExportInfo {
                 target,
                 priority,
-                amount,
+                store,
                 pos,
             });
         }
     }
 
-    pub fn register_import(&mut self, import: impl Into<ResourceImport>, priority: Priority) {
+    pub fn register_import(
+        &mut self,
+        import: impl Into<ResourceImport>,
+        priority: Priority,
+        res: ResourceType,
+    ) {
         let target = import.into();
-        let amount = target.store().get_free_capacity(Some(ResourceType::Energy)) as u32;
+        let amount = target.store().get_free_capacity(Some(res)) as u32;
         let pos = target.pos();
         if amount > 0 {
             self.imports.push(ImportInfo {
                 target,
                 priority,
+                res,
                 amount,
                 pos,
             });

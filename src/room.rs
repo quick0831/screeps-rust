@@ -148,20 +148,22 @@ pub fn process_room(
             _ => None,
         })
         .filter_map(|id| id.resolve())
-        .filter(|c| c.store().get(ResourceType::Energy).unwrap_or(0) > 0)
         .for_each(|c| transport.register_export(c, Priority::High));
+
+    let mineral_type = d.mineral_manager.get_mineral().mineral_type();
 
     let storage: Option<StructureStorage> = my_structures
         .iter()
         .cloned()
         .find_map(|s| s.try_into().ok());
     if let Some(s) = storage {
-        transport.register_import(s.clone(), Priority::Passive);
+        transport.register_import(s.clone(), Priority::Passive, ResourceType::Energy);
+        transport.register_import(s.clone(), Priority::Passive, mineral_type);
         transport.register_export(s, Priority::Passive);
     }
 
     d.spawns.iter().cloned().for_each(|s| {
-        transport.register_import(s, Priority::High);
+        transport.register_import(s, Priority::High, ResourceType::Energy);
     });
 
     my_structures
@@ -169,8 +171,12 @@ pub fn process_room(
         .cloned()
         .filter_map(|s| -> Option<StructureExtension> { s.try_into().ok() })
         .for_each(|s| {
-            transport.register_import(s, Priority::High);
+            transport.register_import(s, Priority::High, ResourceType::Energy);
         });
+
+    if let Some(container) = d.mineral_manager.get_container() {
+        transport.register_export(container, Priority::High);
+    }
 
     // Allocation stage
     let transport = transport.allocate();

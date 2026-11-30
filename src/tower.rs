@@ -43,7 +43,7 @@ pub fn run(towers: &[StructureTower], room: &Room, transport: &mut TransportAllo
         let store = tower.store();
         let energy_available = store.get(ResourceType::Energy).unwrap_or(0);
         if energy_available < ENERGY_THRESHOLD {
-            transport.register_import(tower.clone(), Priority::Low);
+            transport.register_import(tower.clone(), Priority::Low, ResourceType::Energy);
         }
 
         if let Some(closest_hostile) = center.find_closest_by_range(find::HOSTILE_CREEPS) {
