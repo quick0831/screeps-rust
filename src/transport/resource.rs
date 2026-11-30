@@ -36,6 +36,7 @@ pub enum ResourceImport {
     Extension(StructureExtension),
     Tower(StructureTower),
     Storage(StructureStorage),
+    Container(StructureContainer),
 }
 
 impl ResourceExport {
@@ -56,6 +57,7 @@ impl ResourceImport {
             Self::Extension(extension) => ResourceImportId::Extension(extension.id()),
             Self::Tower(tower) => ResourceImportId::Tower(tower.id()),
             Self::Storage(storage) => ResourceImportId::Storage(storage.id()),
+            Self::Container(container) => ResourceImportId::Container(container.id()),
         }
     }
 }
@@ -78,6 +80,7 @@ impl HasStore for ResourceImport {
             Self::Extension(extension) => extension.store(),
             Self::Tower(tower) => tower.store(),
             Self::Storage(storage) => storage.store(),
+            Self::Container(container) => container.store(),
         }
     }
 }
@@ -104,6 +107,7 @@ impl AsRef<RoomObject> for ResourceImport {
             Self::Extension(extension) => extension.as_ref(),
             Self::Tower(tower) => tower.as_ref(),
             Self::Storage(storage) => storage.as_ref(),
+            Self::Container(container) => container.as_ref(),
         }
     }
 }
@@ -124,6 +128,7 @@ pub enum ResourceImportId {
     Extension(ObjectId<StructureExtension>),
     Tower(ObjectId<StructureTower>),
     Storage(ObjectId<StructureStorage>),
+    Container(ObjectId<StructureContainer>),
 }
 
 impl ResourceExportId {
@@ -144,6 +149,7 @@ impl ResourceImportId {
             ResourceImportId::Extension(id) => ResourceImport::Extension(id.resolve()?),
             ResourceImportId::Tower(id) => ResourceImport::Tower(id.resolve()?),
             ResourceImportId::Storage(id) => ResourceImport::Storage(id.resolve()?),
+            ResourceImportId::Container(id) => ResourceImport::Container(id.resolve()?),
         })
     }
 }
