@@ -132,7 +132,8 @@ impl MineralManager {
     }
 
     pub fn get_creep_spawn_info(&self) -> Option<u8> {
-        if self.size == 0 && self.extractor_ready {
+        let mineral_ready = self.mineral.ticks_to_regeneration().is_none_or(|t| t < 20);
+        if self.size == 0 && self.extractor_ready && mineral_ready {
             Some(5)
         } else {
             None
