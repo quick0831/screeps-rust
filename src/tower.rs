@@ -48,7 +48,7 @@ pub fn run(towers: &[StructureTower], room: &Room, transport: &mut TransportAllo
 
         if let Some(closest_hostile) = center.find_closest_by_range(find::HOSTILE_CREEPS) {
             let _ = tower.attack(&closest_hostile);
-            return;
+            continue;
         }
 
         let nearest_damaged_structures = damaged_structures
