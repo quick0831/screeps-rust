@@ -27,12 +27,10 @@ impl RoleTrait for Upgrader {
     fn register(&mut self, creep: &Creep, _d: &mut SharedData, transport: &mut TransportAllocator) {
         if creep.store().get(ResourceType::Energy).unwrap_or(0) == 0 {
             self.upgrading = false;
-            let _ = creep.say("🫳 fetch", false);
         }
         if !self.upgrading && creep.store().get_free_capacity(None) == 0 {
             self.upgrading = true;
             self.task = None;
-            let _ = creep.say("⚡ upgrade", false);
         }
         if !self.upgrading {
             self.task_handle =

@@ -2,7 +2,6 @@ use std::cmp::max;
 use std::cmp::min;
 
 use log::error;
-use log::info;
 use screeps::Part;
 use screeps::ResourceType;
 use screeps::StructureSpawn;
@@ -105,7 +104,6 @@ pub fn process_spawning(d: &SharedData) -> Vec<NewCreepInfo> {
             if let Err(err) = spawn.spawn_creep(&body, &name) {
                 error!("Spawning error: {err}");
             } else {
-                info!("Spawning: {name}");
                 return vec![NewCreepInfo { name, mem }];
             }
         } else {
