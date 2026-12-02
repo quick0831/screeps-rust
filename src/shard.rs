@@ -20,7 +20,8 @@ pub struct ShardMemory {
 }
 
 impl ShardMemory {
-    pub fn process(&mut self, time: u32) {
+    pub fn process(&mut self) {
+        let time = game::time();
         let spawns: Vec<StructureSpawn> = game::spawns().values().collect();
 
         let creep_refs: HashMap<String, Creep> = game::creeps().entries().collect();

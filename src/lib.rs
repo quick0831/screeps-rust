@@ -38,11 +38,9 @@ fn init() {
 }
 
 fn tick() {
-    let time = game::time();
-
     let mut memory: MemoryRoot<ShardMemory> = MemoryRoot::get();
     let shard = memory.as_mut();
-    shard.process(time);
+    shard.process();
     memory.store();
 
     let cpu_limit = game::cpu::limit();
