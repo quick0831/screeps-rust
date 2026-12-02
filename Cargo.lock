@@ -105,9 +105,9 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "fern"
-version = "0.6.2"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9f0c14694cbd524c8720dd69b0e3179344f04ebb5f90f2e4a440c6ea3b2f1ee"
+checksum = "4316185f709b23713e41e3195f90edef7fb00c3ed4adc79769cf09cc762a3b29"
 dependencies = [
  "log",
 ]
@@ -383,9 +383,9 @@ dependencies = [
 
 [[package]]
 name = "screeps-game-api"
-version = "0.23.2"
+version = "0.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "967d864d94cb0dce4f8ce6e7b932443467dcdf8dfab22122790ea06d19c0a914"
+checksum = "045d3184848b5e93ecdb2cd28fc8e003172e796178f2b943c891ce7a86697e53"
 dependencies = [
  "arrayvec",
  "enum-iterator",
