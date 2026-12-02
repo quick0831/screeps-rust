@@ -2,6 +2,9 @@
 name = "screeps-rust"
 version = "0.1.0"
 edition = "2024"
+description = "A simple screeps bot made by Quick"
+repository = "https://github.com/quick0831/screeps-rust"
+license = "BSD-3-Clause"
 
 [lib]
 crate-type = ["cdylib"]
