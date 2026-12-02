@@ -43,7 +43,8 @@ impl RoleTrait for Builder {
             self.state = BuilderState::Work;
         }
         if self.state == BuilderState::Fetch {
-            self.task_handle = Some(transport.register_creep_import(creep, self.fetch_task));
+            self.task_handle =
+                Some(transport.register_creep_import(creep, self.fetch_task, ResourceType::Energy));
             // Refetch a work task
             self.work_task = None;
         }

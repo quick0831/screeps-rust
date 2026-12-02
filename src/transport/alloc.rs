@@ -25,7 +25,7 @@ pub struct TransportAllocator {
 #[derive(Debug)]
 pub(super) enum TaskType {
     Bidir,
-    Import,
+    Import(ResourceType),
     Export,
 }
 
@@ -101,6 +101,7 @@ impl TransportAllocator {
         &mut self,
         creep: &Creep,
         task: Option<TransportTask>,
+        res: ResourceType,
     ) -> ImportTaskHandle {
         let size = creep
             .body()
@@ -113,7 +114,7 @@ impl TransportAllocator {
             size,
             pos: creep.pos(),
             spawning: creep.spawning(),
-            task_type: TaskType::Import,
+            task_type: TaskType::Import(res),
             store: creep.store().into(),
         });
 

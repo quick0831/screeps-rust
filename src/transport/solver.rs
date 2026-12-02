@@ -5,6 +5,7 @@ use std::cmp::min;
 use num::Rational32;
 
 use crate::transport::Priority;
+use crate::transport::ResourceMap;
 use crate::transport::TransportAllocator;
 use crate::transport::TransportTask;
 use crate::transport::alloc::Info;
@@ -28,7 +29,7 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
                 }
             }
             TransportTask::Supply { id, res } => {
-                if let Some(import) = allocator.imports.iter_mut().find(|ex| ex.target.id() == id)
+                if let Some(import) = allocator.imports.iter_mut().find(|im| im.target.id() == id)
                     && import.res == res
                 {
                     import.amount = import.amount.saturating_sub(info.store.get(res));
@@ -41,58 +42,70 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
     allocator.imports.retain(|info| info.amount > 0);
 
     // exports
-    let creep_export: u32 = allocator
+    let creep_export: ResourceMap = allocator
         .creeps
         .iter()
         .filter(|info| matches!(info.task_type, TaskType::Export))
         // Remove corresponded amount already queued
         .filter(|info| info.task.is_none())
-        .map(|info| info.store.used_capacity())
+        .map(|info| info.store.clone().into())
         .sum();
-    let creep_bidir: u32 = allocator
+    let creep_bidir: ResourceMap = allocator
         .creeps
         .iter()
         .filter(|info| matches!(info.task_type, TaskType::Bidir))
-        .map(|info| info.store.used_capacity())
+        .map(|info| info.store.clone().into())
         .sum();
-    let structure_export: u32 = allocator
+    let structure_export: ResourceMap = allocator
         .exports
         .iter()
-        .map(|info| info.store.used_capacity())
+        .map(|info| info.store.clone().into())
         .sum();
-    let structure_export_active: u32 = allocator
+    let structure_export_active: ResourceMap = allocator
         .exports
         .iter()
         .filter(|info| info.priority != Priority::Passive)
-        .map(|info| info.store.used_capacity())
+        .map(|info| info.store.clone().into())
         .sum();
 
     // imports
-    let creep_import: u32 = allocator
+    let creep_import: ResourceMap = allocator
         .creeps
         .iter()
-        .filter(|info| matches!(info.task_type, TaskType::Import))
         // Remove corresponded amount already queued
         .filter(|info| info.task.is_none())
-        .map(|info| info.store.unused_capacity())
+        .filter_map(|info| match info.task_type {
+            TaskType::Import(res) => Some((res, info.store.unused_capacity()).into()),
+            _ => None,
+        })
         .sum();
-    let structure_import: u32 = allocator.imports.iter().map(|info| info.amount).sum();
-    let structure_import_active: u32 = allocator
+    let structure_import: ResourceMap = allocator
+        .imports
+        .iter()
+        .map(|info| (info.res, info.amount).into())
+        .sum();
+    let structure_import_active: ResourceMap = allocator
         .imports
         .iter()
         .filter(|info| info.priority != Priority::Passive)
-        .map(|info| info.amount)
+        .map(|info| (info.res, info.amount).into())
         .sum();
 
     // sum of all network flow
-    let total_export = creep_export + creep_bidir + structure_export;
-    let active_export = creep_export + creep_bidir + structure_export_active;
-    let total_import = creep_import + structure_import;
-    let active_import = creep_import + structure_import_active;
+    let total_export = &creep_export + &creep_bidir + &structure_export;
+    let active_export = &creep_export + &creep_bidir + &structure_export_active;
+    let total_import = &creep_import + &structure_import;
+    let active_import = &creep_import + &structure_import_active;
 
-    let network_cap = min(total_export, total_import);
-    let mut export_requested = min(network_cap, max(structure_export_active, active_import));
-    let mut import_requested = min(network_cap, max(active_export, structure_import_active));
+    let network_cap = ResourceMap::min(&total_export, &total_import);
+    let mut export_requested = ResourceMap::min(
+        &network_cap,
+        &ResourceMap::max(&structure_export_active, &active_import),
+    );
+    let mut import_requested = ResourceMap::min(
+        &network_cap,
+        &ResourceMap::max(&active_export, &structure_import_active),
+    );
 
     let infos: PriorityQueue<_, (usize, &Info)> = allocator
         .creeps
@@ -101,7 +114,7 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
         .filter(|(_, info)| info.task.is_none())
         .filter(|(_, info)| !info.spawning)
         .map(|(id, info)| {
-            let single_sided = matches!(info.task_type, TaskType::Import | TaskType::Export);
+            let single_sided = matches!(info.task_type, TaskType::Import(_) | TaskType::Export);
             ((single_sided, info.size), (id, info))
         })
         .collect();
@@ -109,7 +122,7 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
     // dispatch task for creeps without a task
     for (_, (id, info)) in infos {
         let can_import = matches!(info.task_type, TaskType::Bidir | TaskType::Export);
-        let import_candidate = if can_import && import_requested > 0 {
+        let import_candidate = if can_import && !import_requested.is_empty() {
             allocator
                 .imports
                 .iter()
@@ -129,50 +142,50 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
             None
         };
 
-        let can_export = matches!(info.task_type, TaskType::Bidir | TaskType::Import);
-        let export_candidate = if can_export && export_requested > 0 {
+        let can_export = matches!(info.task_type, TaskType::Bidir | TaskType::Import(_));
+        let export_candidate = if can_export && !export_requested.is_empty() {
             allocator
                 .exports
                 .iter()
                 .enumerate()
                 .filter_map(|(idx, export)| {
-                    let amount = min(export.store.used_capacity(), info.store.unused_capacity());
+                    let store = ResourceMap::min(&export.store.clone().into(), &export_requested);
+                    let res = match info.task_type {
+                        TaskType::Import(res) => res,
+                        _ => store.keys().next()?,
+                    };
+                    let amount = min(store.get(res), info.store.unused_capacity());
                     if amount != 0 {
                         let distance = max(1, export.pos.get_range_to(info.pos));
                         let score = Rational32::new(amount as i32, distance as i32);
-                        Some((idx, (export.priority, score)))
+                        Some((idx, (export.priority, score), res))
                     } else {
                         None
                     }
                 })
-                .max_by_key(|(_, score)| *score)
+                .max_by_key(|(_, score, _)| *score)
         } else {
             None
         };
 
         let task = match (import_candidate, export_candidate) {
-            (Some((id, im)), ex) if ex.is_none_or(|(_, ex)| im > ex) => {
+            (Some((id, im)), ex) if ex.is_none_or(|(_, ex, _)| im > ex) => {
                 let mut import = allocator.imports.swap_remove(id);
                 let id = import.target.id();
                 let res = import.res;
                 let amount = min(import.amount, info.store.used_capacity());
-                import_requested -= amount;
+                import_requested -= (res, amount);
                 import.amount -= amount;
                 if import.amount > 0 {
                     allocator.imports.push(import);
                 }
                 TransportTask::Supply { id, res }
             }
-            (_, Some((id, _))) => {
+            (_, Some((id, _, res))) => {
                 let mut export = allocator.exports.swap_remove(id);
                 let id = export.target.id();
-                let res = export
-                    .store
-                    .store_types()
-                    .next()
-                    .expect("No Valid Resource");
                 let amount = min(export.store.get(res), info.store.unused_capacity());
-                export_requested -= amount;
+                export_requested -= (res, amount);
                 export.store.saturating_sub(res, amount);
                 if !export.store.is_empty() {
                     allocator.exports.push(export);

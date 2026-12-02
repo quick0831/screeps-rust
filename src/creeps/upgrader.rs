@@ -35,7 +35,8 @@ impl RoleTrait for Upgrader {
             let _ = creep.say("⚡ upgrade", false);
         }
         if !self.upgrading {
-            self.task_handle = Some(transport.register_creep_import(creep, self.task));
+            self.task_handle =
+                Some(transport.register_creep_import(creep, self.task, ResourceType::Energy));
         }
     }
 
