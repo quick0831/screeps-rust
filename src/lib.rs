@@ -9,7 +9,6 @@ use crate::memory::MemoryRoot;
 use crate::shard::ShardMemory;
 
 mod construction_alloc;
-mod container;
 mod creeps;
 mod logging;
 mod memory;
@@ -19,7 +18,6 @@ mod path_finder;
 mod room;
 mod shard;
 mod source;
-mod source_alloc;
 mod spawn;
 mod tower;
 mod transport;

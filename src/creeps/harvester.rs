@@ -76,14 +76,14 @@ impl RoleTrait for Harvester {
             || self.state == HarvesterState::Harvest && creep.store().get_free_capacity(None) == 0
         {
             let container = d
-                .sources
+                .source_alloc
+                .source_info()
                 .iter()
                 .find(|s| s.source.id() == self.target)
-                .map(|s| s.container.clone())
-                .unwrap_or(ContainerInfo::None);
+                .and_then(|s| s.container.clone());
 
             match container {
-                ContainerInfo::Built(container_id) => {
+                Some(ContainerInfo::Built(container_id)) => {
                     let Some(container) = container_id.resolve() else {
                         return;
                     };
@@ -104,12 +104,12 @@ impl RoleTrait for Harvester {
                         }
                     }
                 }
-                ContainerInfo::Constructing(site_id) => {
+                Some(ContainerInfo::Constructing(site_id)) => {
                     self.container = None;
                     self.construction_site = Some(site_id);
                     self.state = HarvesterState::Build;
                 }
-                ContainerInfo::None => {}
+                None => {}
             }
         }
 

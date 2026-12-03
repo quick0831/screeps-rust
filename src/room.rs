@@ -17,15 +17,11 @@ use serde::Serialize;
 use strum::IntoDiscriminant as _;
 
 use crate::construction_alloc::ConstructionAllocator;
-use crate::container::put_containers;
 use crate::creeps::*;
 use crate::metric::Metric;
 use crate::mineral::MineralManager;
 use crate::path_finder::PathFinder;
-use crate::source::ContainerInfo;
-use crate::source::SourceInfo;
-use crate::source::ananlyze_source;
-use crate::source_alloc::SourceAllocator;
+use crate::source::SourceAllocator;
 use crate::spawn::NewCreepInfo;
 use crate::spawn::process_spawning;
 use crate::tower;
@@ -41,7 +37,6 @@ pub struct RoomMemory {
 pub struct SharedData {
     pub spawns: Vec<StructureSpawn>,
     pub room: Room,
-    pub sources: Vec<SourceInfo>,
     pub source_alloc: SourceAllocator,
     pub construction_alloc: ConstructionAllocator,
     pub role_count: RoleCount,
@@ -74,12 +69,8 @@ pub fn process_room(
     if spawns.is_empty() {
         return Vec::new();
     }
-    let sources: Vec<_> = room
-        .find(find::SOURCES, None)
-        .into_iter()
-        .map(|s| ananlyze_source(s, &room))
-        .collect();
-    let source_alloc = SourceAllocator::new(&sources);
+    let sources: Vec<_> = room.find(find::SOURCES, None);
+    let source_alloc = SourceAllocator::new(sources, &room);
     let construction_sites = room.find(find::MY_CONSTRUCTION_SITES, None);
     let my_structures = room.find(find::MY_STRUCTURES, None);
     let structures = room.find(find::STRUCTURES, None);
@@ -104,7 +95,6 @@ pub fn process_room(
     let mut d = SharedData {
         spawns,
         room,
-        sources,
         source_alloc,
         construction_alloc,
         role_count,
@@ -113,8 +103,6 @@ pub fn process_room(
     };
 
     let mut transport = TransportAllocator::new();
-
-    put_containers(&d);
 
     let towers: Vec<StructureTower> = my_structures
         .iter()
@@ -140,15 +128,7 @@ pub fn process_room(
         memory.register(creep, &mut d, &mut transport);
     }
 
-    // Add source containers as exporters
-    d.sources
-        .iter()
-        .filter_map(|s| match s.container {
-            ContainerInfo::Built(id) => Some(id),
-            _ => None,
-        })
-        .filter_map(|id| id.resolve())
-        .for_each(|c| transport.register_export(c, Priority::High));
+    d.source_alloc.export_containers(&mut transport);
 
     let mineral_type = d.mineral_manager.get_mineral().mineral_type();
 

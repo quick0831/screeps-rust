@@ -30,10 +30,11 @@ pub fn process_spawning(d: &SharedData) -> Vec<NewCreepInfo> {
     };
 
     let container_energy: u32 = d
-        .sources
+        .source_alloc
+        .source_info()
         .iter()
         .filter_map(|s| match s.container {
-            ContainerInfo::Built(id) => id.resolve()?.store().get(ResourceType::Energy),
+            Some(ContainerInfo::Built(id)) => id.resolve()?.store().get(ResourceType::Energy),
             _ => None,
         })
         .sum();
