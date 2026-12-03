@@ -18,7 +18,6 @@ use strum::IntoDiscriminant as _;
 
 use crate::construction_alloc::ConstructionAllocator;
 use crate::creeps::*;
-use crate::metric::Metric;
 use crate::mineral::MineralManager;
 use crate::path_finder::PathFinder;
 use crate::source::SourceAllocator;
@@ -30,9 +29,7 @@ use crate::transport::TransportAllocator;
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct RoomMemory {
-    pub energy_rate: Metric,
-}
+pub struct RoomMemory {}
 
 pub struct SharedData {
     pub spawns: Vec<StructureSpawn>,
@@ -61,7 +58,7 @@ pub struct EnergyStatus {
 
 pub fn process_room(
     room: Room,
-    room_memory: &mut RoomMemory,
+    _room_memory: &mut RoomMemory,
     spawns: Vec<StructureSpawn>,
     creep_mems: &mut [(Creep, &mut CreepMemory)],
     time: u32,
@@ -166,14 +163,11 @@ pub fn process_room(
 
     // Execute stage
     for (creep, memory) in creep_mems {
-        memory.run(creep, &mut d, room_memory, &mut path_finder, &transport);
+        memory.run(creep, &mut d, &mut path_finder, &transport);
     }
 
     // Path find stage
     path_finder.process_movements();
-
-    room_memory.energy_rate.record_finish();
-    let stat_energy_rate = room_memory.energy_rate.calculate_output();
 
     let new_creep = process_spawning(&d);
 
@@ -192,7 +186,6 @@ pub fn process_room(
         format!("Upgraders: {}", d.role_count.upgraders),
         format!("Builders: {}", d.role_count.builders),
         format!("MineralMiner: {}", d.role_count.mineral_miner),
-        format!("Energy rate: {:.3}", stat_energy_rate),
     ];
 
     let style = TextStyle::default().align(TextAlign::Left);

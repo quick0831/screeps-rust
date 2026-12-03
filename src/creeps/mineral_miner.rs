@@ -1,6 +1,4 @@
 use screeps::Creep;
-use screeps::HARVEST_POWER;
-use screeps::Part;
 use screeps::action_error_codes::HarvestErrorCode;
 use screeps::action_error_codes::TransferErrorCode;
 use screeps::prelude::*;
@@ -8,7 +6,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::creeps::RoleTrait;
 use crate::path_finder::PathFinder;
-use crate::room::RoomMemory;
 use crate::room::SharedData;
 use crate::transport::TransportAllocation;
 use crate::transport::TransportAllocator;
@@ -45,7 +42,6 @@ impl RoleTrait for MineralMiner {
         &mut self,
         creep: &Creep,
         d: &mut SharedData,
-        room_memory: &mut RoomMemory,
         path_finder: &mut PathFinder,
         _transport: &TransportAllocation,
     ) {
@@ -78,15 +74,6 @@ impl RoleTrait for MineralMiner {
                 let err = creep.harvest(&mineral);
                 if let Err(HarvestErrorCode::NotInRange) = err {
                     path_finder.move_to(creep, &mineral, 1);
-                } else if err.is_ok() {
-                    let size = creep
-                        .body()
-                        .iter()
-                        .filter(|p| p.part() == Part::Work)
-                        .count();
-                    room_memory
-                        .energy_rate
-                        .record_add(HARVEST_POWER as i32 * size as i32);
                 }
             }
             State::Stall => {}

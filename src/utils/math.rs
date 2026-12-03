@@ -1,10 +1,11 @@
+#![allow(unused)]
+
 use std::f64::consts::FRAC_1_PI;
 use std::f64::consts::PI;
 
 // START OF const-evaluable sin function
 // Source: https://gist.github.com/sug0/b5eb2c58be74f7cda230b8c1e1994670
 
-#[allow(unused)]
 pub const fn to_radians(x: f64) -> f64 {
     x * (PI / 180.0)
 }

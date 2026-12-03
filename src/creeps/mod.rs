@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 use strum::EnumDiscriminants;
 
 use crate::path_finder::PathFinder;
-use crate::room::RoomMemory;
 use crate::room::SharedData;
 use crate::transport::TransportAllocation;
 use crate::transport::TransportAllocator;
@@ -28,7 +27,6 @@ pub trait RoleTrait {
         &mut self,
         creep: &Creep,
         d: &mut SharedData,
-        room_memory: &mut RoomMemory,
         path_finder: &mut PathFinder,
         transport: &TransportAllocation,
     );

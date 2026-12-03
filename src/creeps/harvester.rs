@@ -1,9 +1,7 @@
 use num::Rational32;
 use screeps::ConstructionSite;
 use screeps::Creep;
-use screeps::HARVEST_POWER;
 use screeps::ObjectId;
-use screeps::Part;
 use screeps::ResourceType;
 use screeps::Source;
 use screeps::StructureContainer;
@@ -16,7 +14,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::creeps::RoleTrait;
 use crate::path_finder::PathFinder;
-use crate::room::RoomMemory;
 use crate::room::SharedData;
 use crate::source::ContainerInfo;
 use crate::transport::TransportAllocation;
@@ -64,7 +61,6 @@ impl RoleTrait for Harvester {
         &mut self,
         creep: &Creep,
         d: &mut SharedData,
-        room_memory: &mut RoomMemory,
         path_finder: &mut PathFinder,
         _transport: &TransportAllocation,
     ) {
@@ -122,15 +118,6 @@ impl RoleTrait for Harvester {
                 let err = creep.harvest(&target);
                 if let Err(HarvestErrorCode::NotInRange) = err {
                     path_finder.move_to(creep, &target, 1);
-                } else if err.is_ok() {
-                    let size = creep
-                        .body()
-                        .iter()
-                        .filter(|p| p.part() == Part::Work)
-                        .count();
-                    room_memory
-                        .energy_rate
-                        .record_add(HARVEST_POWER as i32 * size as i32);
                 }
             }
             HarvesterState::Repair => {

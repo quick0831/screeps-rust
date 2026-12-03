@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use std::collections::VecDeque;
 
 use serde::Deserialize;

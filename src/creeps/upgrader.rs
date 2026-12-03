@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::creeps::RoleTrait;
 use crate::path_finder::PathFinder;
-use crate::room::RoomMemory;
 use crate::room::SharedData;
 use crate::transport::ImportTaskHandle;
 use crate::transport::TransportAllocation;
@@ -42,7 +41,6 @@ impl RoleTrait for Upgrader {
         &mut self,
         creep: &Creep,
         _d: &mut SharedData,
-        _room_memory: &mut RoomMemory,
         path_finder: &mut PathFinder,
         transport: &TransportAllocation,
     ) {
