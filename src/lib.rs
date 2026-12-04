@@ -9,9 +9,11 @@ use log::warn;
 use crate::memory::MemoryRoot;
 use crate::shard::ShardMemory;
 
+mod claim;
 mod construction_alloc;
 mod creeps;
 mod logging;
+mod manual;
 mod memory;
 mod metric;
 mod mineral;

@@ -101,6 +101,12 @@ pub fn process_spawning(
             cost = body.iter().cloned().map(Part::cost).sum();
             name = format!("MineralMiner{time}");
             mem = MineralMiner::new(target).into();
+        } else if let Some((target, spawn_size)) = d.claim_manager.get_creep_spawn_info() {
+            let unit_part = [Part::Move, Part::Claim];
+            body = unit_part.repeat(spawn_size as usize);
+            cost = body.iter().cloned().map(Part::cost).sum();
+            name = format!("Claimer{time}");
+            mem = Claimer::new(target).into();
         } else {
             break;
         }

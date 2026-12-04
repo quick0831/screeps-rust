@@ -9,12 +9,14 @@ use crate::transport::TransportAllocation;
 use crate::transport::TransportAllocator;
 
 mod builder;
+mod claimer;
 mod harvester;
 mod hauler;
 mod mineral_miner;
 mod upgrader;
 
 pub use builder::Builder;
+pub use claimer::Claimer;
 pub use harvester::Harvester;
 pub use hauler::Hauler;
 pub use mineral_miner::MineralMiner;
@@ -43,6 +45,7 @@ pub enum CreepMemory {
     Upgrader,
     Builder,
     MineralMiner,
+    Claimer,
 }
 
 #[derive(Debug, Default)]
@@ -52,4 +55,5 @@ pub struct RoleCount {
     pub upgraders: usize,
     pub builders: usize,
     pub mineral_miner: usize,
+    pub claimer: usize,
 }

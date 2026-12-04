@@ -9,8 +9,10 @@ use serde::Serialize;
 use strum::IntoDiscriminant as _;
 
 use crate::Map;
+use crate::claim::ClaimManager;
 use crate::construction_alloc::ConstructionAllocator;
 use crate::creeps::*;
+use crate::manual::ManualControl;
 use crate::mineral::MineralManager;
 use crate::path_finder::PathFinder;
 use crate::room;
@@ -26,10 +28,12 @@ pub struct ShardMemory {
     creeps: Map<String, CreepMemory>,
 }
 
+#[derive(Default)]
 pub struct SharedData {
     pub construction_alloc: ConstructionAllocator,
     pub source_alloc: SourceAllocator,
     pub mineral_manager: MineralManager,
+    pub claim_manager: ClaimManager,
 }
 
 impl ShardMemory {
@@ -49,14 +53,14 @@ impl ShardMemory {
             .collect();
 
         let rooms: Map<RoomName, Room> = game::rooms().entries().collect();
+        let manual_control = ManualControl::new(game::flags().values());
 
         let mut role_count = RoleCount::default();
         let mut transport = TransportAllocator::new();
-        let mut d = SharedData {
-            construction_alloc: ConstructionAllocator::default(),
-            source_alloc: SourceAllocator::default(),
-            mineral_manager: MineralManager::default(),
-        };
+        let mut d = SharedData::default();
+
+        d.claim_manager
+            .register_command(&manual_control.claim_room, &rooms);
 
         for (_, memory) in creep_mems.iter() {
             match memory.discriminant() {
@@ -65,6 +69,7 @@ impl ShardMemory {
                 CreepRole::Upgrader => role_count.upgraders += 1,
                 CreepRole::Builder => role_count.builders += 1,
                 CreepRole::MineralMiner => role_count.mineral_miner += 1,
+                CreepRole::Claimer => role_count.claimer += 1,
             }
         }
 
