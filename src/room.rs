@@ -9,6 +9,7 @@ use screeps::StructureTower;
 use screeps::TextAlign;
 use screeps::TextStyle;
 use screeps::find;
+use screeps::prelude::*;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -35,7 +36,7 @@ pub fn process_room(
     d: &mut SharedData,
     transport: &mut TransportAllocator,
 ) {
-    if spawns.is_empty() {
+    if room.controller().is_none_or(|c| !c.my()) {
         return;
     }
     let sources: Vec<_> = room.find(find::SOURCES, None);
