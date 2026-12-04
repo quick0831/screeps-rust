@@ -1,4 +1,5 @@
 use std::cmp::min;
+use std::collections::HashMap;
 
 use log::warn;
 use screeps::ConstructionSite;
@@ -24,7 +25,6 @@ use crate::utils::CreepSizePlanner;
 #[derive(Debug)]
 pub struct SourceInfo {
     pub source: Source,
-    pub id: ObjectId<Source>,
     pub container: Option<ContainerInfo>,
     room: Room,
     nearby_area: Vec<PositionedLookResult>,
@@ -34,13 +34,13 @@ pub struct SourceInfo {
 
 #[derive(Debug, Clone)]
 pub enum ContainerInfo {
-    Built(ObjectId<StructureContainer>),
-    Constructing(ObjectId<ConstructionSite>),
+    Built(StructureContainer),
+    Constructing(ConstructionSite),
 }
 
 #[derive(Debug, Default)]
 pub struct SourceAllocator {
-    sources: Vec<SourceInfo>,
+    sources: HashMap<ObjectId<Source>, SourceInfo>,
 }
 
 // required work part per source
@@ -51,16 +51,23 @@ const SLOTS_PER_SOURCE: u8 = 6;
 impl SourceAllocator {
     pub fn register_source(&mut self, sources: Vec<Source>, room: &Room) {
         for source in sources {
-            self.sources.push(ananlyze_source(source, room));
+            let id = source.id();
+            self.sources.insert(id, ananlyze_source(source, room));
         }
     }
 
     pub fn put_containers(&self) {
-        self.sources.iter().for_each(put_containers);
+        self.sources.values().for_each(put_containers);
     }
 
-    pub fn source_info(&self) -> &[SourceInfo] {
-        &self.sources
+    pub fn get_site(&self, target: ObjectId<Source>) -> Option<(Source, Option<ContainerInfo>)> {
+        self.sources
+            .get(&target)
+            .map(|info| (info.source.clone(), info.container.clone()))
+    }
+
+    pub fn source_info(&self) -> impl Iterator<Item = &SourceInfo> {
+        self.sources.values()
     }
 
     pub fn register_harvester(&mut self, creep: &Creep, target: ObjectId<Source>) {
@@ -70,17 +77,17 @@ impl SourceAllocator {
             .filter(|p| p.part() == Part::Work)
             .count() as u8;
 
-        if let Some(e) = self.sources.iter_mut().find(|s| s.id == target) {
+        if let Some(e) = self.sources.get_mut(&target) {
             e.alloced_sizes.push(size);
         }
     }
 
     pub fn get_creep_spawn_info(&self, spawn_cap: u8) -> Option<(ObjectId<Source>, u8)> {
-        let spawn_target = self
+        let (id, info) = self
             .sources
             .iter()
-            .filter(|s| (s.alloced_sizes.len() as u8) < s.site)
-            .min_by_key(|s| s.alloced_sizes.len())?;
+            .filter(|(_, s)| (s.alloced_sizes.len() as u8) < s.site)
+            .min_by_key(|(_, s)| s.alloced_sizes.len())?;
 
         let mut spawn_total = SLOTS_PER_SOURCE;
 
@@ -92,24 +99,23 @@ impl SourceAllocator {
         }
 
         let plan = CreepSizePlanner {
-            current_sizes: &spawn_target.alloced_sizes,
+            current_sizes: &info.alloced_sizes,
             target_plan: &spawn_plan,
-            max_creep_count: spawn_target.site,
+            max_creep_count: info.site,
         };
 
         let spawn_size = plan.solve()?;
 
-        Some((spawn_target.id, spawn_size))
+        Some((*id, spawn_size))
     }
 
     pub fn export_containers(&self, transport: &mut TransportAllocator) {
         self.sources
-            .iter()
-            .filter_map(|s| match s.container {
-                Some(ContainerInfo::Built(id)) => Some(id),
+            .values()
+            .filter_map(|s| match &s.container {
+                Some(ContainerInfo::Built(container)) => Some(container.clone()),
                 _ => None,
             })
-            .filter_map(|id| id.resolve())
             .for_each(|c| transport.register_export(c, Priority::High));
     }
 }
@@ -124,13 +130,13 @@ pub fn ananlyze_source(source: Source, room: &Room) -> SourceInfo {
     let container = nearby_area.iter().find_map(|p| match &p.look_result {
         LookResult::Structure(s) => {
             if let StructureObject::StructureContainer(c) = StructureObject::from(s.clone()) {
-                Some(ContainerInfo::Built(c.id()))
+                Some(ContainerInfo::Built(c))
             } else {
                 None
             }
         }
         LookResult::ConstructionSite(s) if s.structure_type() == StructureType::Container => {
-            s.try_id().map(ContainerInfo::Constructing)
+            Some(ContainerInfo::Constructing(s.clone()))
         }
         _ => None,
     });
@@ -149,12 +155,10 @@ pub fn ananlyze_source(source: Source, room: &Room) -> SourceInfo {
         }
     }
 
-    let id = source.id();
     let room = room.clone();
 
     SourceInfo {
         source,
-        id,
         container,
         room,
         nearby_area,

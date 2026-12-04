@@ -1,10 +1,8 @@
 use num::Rational32;
-use screeps::ConstructionSite;
 use screeps::Creep;
 use screeps::ObjectId;
 use screeps::ResourceType;
 use screeps::Source;
-use screeps::StructureContainer;
 use screeps::action_error_codes::BuildErrorCode;
 use screeps::action_error_codes::CreepRepairErrorCode;
 use screeps::action_error_codes::HarvestErrorCode;
@@ -21,10 +19,6 @@ use crate::transport::TransportAllocator;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Harvester {
-    #[serde(default)]
-    container: Option<ObjectId<StructureContainer>>,
-    #[serde(default)]
-    construction_site: Option<ObjectId<ConstructionSite>>,
     target: ObjectId<Source>,
     #[serde(default)]
     state: HarvesterState,
@@ -44,8 +38,6 @@ enum HarvesterState {
 impl Harvester {
     pub fn new(target: ObjectId<Source>) -> Self {
         Self {
-            container: None,
-            construction_site: None,
             target,
             state: HarvesterState::default(),
         }
@@ -64,45 +56,32 @@ impl RoleTrait for Harvester {
         path_finder: &mut PathFinder,
         _transport: &TransportAllocation,
     ) {
-        let Some(target) = self.target.resolve() else {
+        let Some((target, container)) = d.source_alloc.get_site(self.target) else {
             return;
         };
 
         if self.state == HarvesterState::Stall
             || self.state == HarvesterState::Harvest && creep.store().get_free_capacity(None) == 0
         {
-            let container = d
-                .source_alloc
-                .source_info()
-                .iter()
-                .find(|s| s.source.id() == self.target)
-                .and_then(|s| s.container.clone());
-
-            match container {
-                Some(ContainerInfo::Built(container_id)) => {
-                    let Some(container) = container_id.resolve() else {
-                        return;
-                    };
-                    self.container = Some(container_id);
+            match &container {
+                Some(ContainerInfo::Built(container)) => {
                     if Rational32::new(container.hits() as i32, container.hits_max() as i32)
                         < Rational32::new(1, 5)
                     {
                         self.state = HarvesterState::Repair;
                     } else {
                         // Deposit (because it can happen on the same tick as harvest)
-                        let err = creep.transfer(&container, ResourceType::Energy, None);
+                        let err = creep.transfer(container, ResourceType::Energy, None);
                         if err.is_err() {
                             // avoid dropping resource on the ground
                             self.state = HarvesterState::Stall;
                         }
                         if let Err(TransferErrorCode::NotInRange) = err {
-                            path_finder.move_to(creep, &container, 1);
+                            path_finder.move_to(creep, container, 1);
                         }
                     }
                 }
-                Some(ContainerInfo::Constructing(site_id)) => {
-                    self.container = None;
-                    self.construction_site = Some(site_id);
+                Some(ContainerInfo::Constructing(_)) => {
                     self.state = HarvesterState::Build;
                 }
                 None => {}
@@ -121,7 +100,7 @@ impl RoleTrait for Harvester {
                 }
             }
             HarvesterState::Repair => {
-                let Some(container) = self.container.and_then(|id| id.resolve()) else {
+                let Some(ContainerInfo::Built(container)) = container else {
                     self.state = HarvesterState::Build;
                     return;
                 };
@@ -131,7 +110,7 @@ impl RoleTrait for Harvester {
                 }
             }
             HarvesterState::Build => {
-                let Some(site) = self.construction_site.and_then(|id| id.resolve()) else {
+                let Some(ContainerInfo::Constructing(site)) = container else {
                     self.state = HarvesterState::Harvest;
                     return;
                 };

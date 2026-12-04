@@ -37,9 +37,8 @@ pub fn process_spawning(
     let container_energy: u32 = d
         .source_alloc
         .source_info()
-        .iter()
-        .filter_map(|s| match s.container {
-            Some(ContainerInfo::Built(id)) => id.resolve()?.store().get(ResourceType::Energy),
+        .filter_map(|s| match &s.container {
+            Some(ContainerInfo::Built(container)) => container.store().get(ResourceType::Energy),
             _ => None,
         })
         .sum();
