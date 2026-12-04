@@ -61,6 +61,7 @@ impl ShardMemory {
 
         d.claim_manager
             .register_command(&manual_control.claim_room, &rooms);
+        d.claim_manager.process_new_room();
 
         for (_, memory) in creep_mems.iter() {
             match memory.discriminant() {
