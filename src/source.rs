@@ -1,5 +1,4 @@
 use std::cmp::min;
-use std::collections::HashMap;
 
 use log::warn;
 use screeps::ConstructionSite;
@@ -18,6 +17,7 @@ use screeps::look::LookResult;
 use screeps::look::PositionedLookResult;
 use screeps::prelude::*;
 
+use crate::Map;
 use crate::transport::Priority;
 use crate::transport::TransportAllocator;
 use crate::utils::CreepSizePlanner;
@@ -40,7 +40,7 @@ pub enum ContainerInfo {
 
 #[derive(Debug, Default)]
 pub struct SourceAllocator {
-    sources: HashMap<ObjectId<Source>, SourceInfo>,
+    sources: Map<ObjectId<Source>, SourceInfo>,
 }
 
 // required work part per source

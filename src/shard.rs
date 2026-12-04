@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use screeps::Creep;
 use screeps::Room;
 use screeps::RoomName;
@@ -10,6 +8,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use strum::IntoDiscriminant as _;
 
+use crate::Map;
 use crate::construction_alloc::ConstructionAllocator;
 use crate::creeps::*;
 use crate::mineral::MineralManager;
@@ -23,8 +22,8 @@ use crate::transport::TransportAllocator;
 
 #[derive(Default, Serialize, Deserialize)]
 pub struct ShardMemory {
-    room: HashMap<RoomName, RoomMemory>,
-    creeps: HashMap<String, CreepMemory>,
+    room: Map<RoomName, RoomMemory>,
+    creeps: Map<String, CreepMemory>,
 }
 
 pub struct SharedData {
@@ -38,7 +37,7 @@ impl ShardMemory {
         let time = game::time();
         let spawns: Vec<StructureSpawn> = game::spawns().values().collect();
 
-        let creep_refs: HashMap<String, Creep> = game::creeps().entries().collect();
+        let creep_refs: Map<String, Creep> = game::creeps().entries().collect();
         self.creeps.retain(|name, _| creep_refs.contains_key(name));
         let mut creep_mems: Vec<(Creep, &mut CreepMemory)> = self
             .creeps
@@ -49,7 +48,7 @@ impl ShardMemory {
             })
             .collect();
 
-        let rooms: HashMap<RoomName, Room> = game::rooms().entries().collect();
+        let rooms: Map<RoomName, Room> = game::rooms().entries().collect();
 
         let mut role_count = RoleCount::default();
         let mut transport = TransportAllocator::new();

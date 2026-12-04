@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-use std::collections::HashMap;
 use std::collections::VecDeque;
 use std::collections::hash_map::Entry;
 
@@ -20,15 +18,16 @@ use screeps::pathfinder::search;
 use screeps::pathfinder::search_many;
 use screeps::prelude::*;
 
+use crate::Map;
 use crate::memory::Cache;
 
 const COST_UNWALKABLE: u8 = 255;
 const CACHE_VALID_TICK: u8 = 20;
 
-static PATH_CACHE: Cache<HashMap<ObjectId<Creep>, CachedPath>> = Cache::new();
+static PATH_CACHE: Cache<Map<ObjectId<Creep>, CachedPath>> = Cache::new();
 
 pub struct PathFinder {
-    creeps: BTreeMap<ObjectId<Creep>, (WorkType, Position)>,
+    creeps: Map<ObjectId<Creep>, (WorkType, Position)>,
 }
 
 #[derive(Debug, Clone)]
@@ -74,7 +73,7 @@ struct CachedPath {
 
 impl PathFinder {
     pub fn new<'a>(creeps_iter: impl IntoIterator<Item = &'a Creep>) -> Self {
-        let mut creeps = BTreeMap::new();
+        let mut creeps = Map::default();
         for creep in creeps_iter {
             let Some(id) = creep.try_id() else {
                 continue;
@@ -164,7 +163,7 @@ impl PathFinder {
             .collect();
 
         let all_rooms = game::rooms();
-        let mut cache: BTreeMap<RoomName, MultiRoomCostResult> = BTreeMap::new();
+        let mut cache: Map<RoomName, MultiRoomCostResult> = Map::default();
 
         let mut get_costmatrix = move |room_name: RoomName| {
             if let Some(cache_result) = cache.get(&room_name) {
@@ -242,7 +241,7 @@ impl PathFinder {
             VecDeque::from(result.path())
         };
 
-        let mut path_cache = PATH_CACHE.get_or_init(HashMap::new);
+        let mut path_cache = PATH_CACHE.get_or_init(Map::default);
 
         let mut idx = 0;
         for (id, (target, pos)) in &self.creeps {

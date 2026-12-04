@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use enum_dispatch::enum_dispatch;
 use num::Rational32;
 use screeps::ConstructionSite;
@@ -17,11 +15,12 @@ use screeps::prelude::*;
 use serde::Deserialize;
 use serde::Serialize;
 
+use crate::Map;
 use crate::creeps::RoleCount;
 
 #[derive(Debug, Default)]
 pub struct ConstructionAllocator {
-    creeps: BTreeMap<ObjectId<Creep>, CreepInfo>,
+    creeps: Map<ObjectId<Creep>, CreepInfo>,
     sites: Vec<SiteBasicInfo>,
     repairables: Vec<RepairBasicInfo>,
 }

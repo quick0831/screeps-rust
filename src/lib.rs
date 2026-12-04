@@ -1,5 +1,6 @@
 use std::sync::Once;
 
+use rustc_hash::FxHashMap;
 use screeps::game;
 use wasm_bindgen::prelude::*;
 
@@ -22,6 +23,8 @@ mod spawn;
 mod tower;
 mod transport;
 mod utils;
+
+type Map<K, V> = FxHashMap<K, V>;
 
 #[wasm_bindgen(js_name = loop)]
 pub fn game_loop() {

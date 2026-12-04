@@ -410,6 +410,7 @@ dependencies = [
  "log",
  "num",
  "pathfinding",
+ "rustc-hash",
  "screeps-game-api",
  "serde",
  "serde-wasm-bindgen",

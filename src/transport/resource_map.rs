@@ -1,12 +1,13 @@
 use std::cmp::{max, min};
-use std::collections::HashMap;
 use std::iter::Sum;
 use std::ops::{Add, SubAssign};
 
 use screeps::ResourceType;
 
+use crate::Map;
+
 #[derive(Debug, Default, Clone)]
-pub struct ResourceMap(HashMap<ResourceType, u32>);
+pub struct ResourceMap(Map<ResourceType, u32>);
 
 impl ResourceMap {
     pub fn is_empty(&self) -> bool {

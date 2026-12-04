@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use log::error;
 use screeps::Creep;
 use screeps::HasId;
@@ -15,6 +13,7 @@ use screeps::StructureType;
 use screeps::Terrain;
 use screeps::look::LookResult;
 
+use crate::Map;
 use crate::transport::Priority;
 use crate::transport::TransportAllocator;
 
@@ -22,7 +21,7 @@ const MIN_OPERATING_RCL: u8 = 6;
 
 #[derive(Default)]
 pub struct MineralManager {
-    sites: HashMap<ObjectId<Mineral>, SiteInfo>,
+    sites: Map<ObjectId<Mineral>, SiteInfo>,
 }
 
 struct SiteInfo {
