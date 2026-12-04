@@ -1,7 +1,11 @@
+use std::collections::HashMap;
+
 use log::error;
 use screeps::Creep;
+use screeps::HasId;
 use screeps::HasPosition;
 use screeps::Mineral;
+use screeps::ObjectId;
 use screeps::Part;
 use screeps::Room;
 use screeps::RoomXY;
@@ -11,9 +15,17 @@ use screeps::StructureType;
 use screeps::Terrain;
 use screeps::look::LookResult;
 
+use crate::transport::Priority;
+use crate::transport::TransportAllocator;
+
 const MIN_OPERATING_RCL: u8 = 6;
 
+#[derive(Default)]
 pub struct MineralManager {
+    sites: HashMap<ObjectId<Mineral>, SiteInfo>,
+}
+
+struct SiteInfo {
     size: u8,
     mineral: Mineral,
     container: Option<ContainerInfo>,
@@ -33,17 +45,12 @@ enum ExtractorInfo {
 }
 
 impl MineralManager {
-    pub fn new(mineral: Mineral, room: &Room) -> Self {
+    pub fn register_mineral(&mut self, mineral: Mineral, room: &Room) {
         let rcl = room.controller().unwrap().level();
 
-        // Disable this module
+        // Disable for this room
         if rcl < MIN_OPERATING_RCL {
-            return Self {
-                size: 0,
-                mineral,
-                container: None,
-                extractor_ready: false,
-            };
+            return;
         }
 
         let (x, y) = mineral.pos().coords();
@@ -101,42 +108,57 @@ impl MineralManager {
             error!("Failed to place construction site for extractor: {err}");
         }
 
+        let id = mineral.id();
         let extractor_ready = container.is_some() && extractor.is_some();
 
-        Self {
-            size: 0,
-            mineral,
-            container,
-            extractor_ready,
-        }
+        self.sites.insert(
+            id,
+            SiteInfo {
+                size: 0,
+                mineral,
+                container,
+                extractor_ready,
+            },
+        );
     }
 
-    pub fn register_miner(&mut self, creep: &Creep) {
+    pub fn register_miner(&mut self, creep: &Creep, target: ObjectId<Mineral>) {
         let size = creep
             .body()
             .into_iter()
             .filter(|p| p.part() == Part::Work)
             .count() as u8;
-        self.size += size;
-    }
-
-    pub fn get_container(&self) -> Option<StructureContainer> {
-        match &self.container {
-            Some(ContainerInfo::Built(c)) => Some(c.clone()),
-            _ => None,
+        if let Some(e) = self.sites.get_mut(&target) {
+            e.size += size;
         }
     }
 
-    pub fn get_mineral(&self) -> Mineral {
-        self.mineral.clone()
+    pub fn get_container(&self, target: ObjectId<Mineral>) -> Option<StructureContainer> {
+        self.sites
+            .get(&target)
+            .and_then(|info| match &info.container {
+                Some(ContainerInfo::Built(c)) => Some(c.clone()),
+                _ => None,
+            })
     }
 
-    pub fn get_creep_spawn_info(&self) -> Option<u8> {
-        let mineral_ready = self.mineral.ticks_to_regeneration().is_none_or(|t| t < 20);
-        if self.size == 0 && self.extractor_ready && mineral_ready {
-            Some(5)
-        } else {
-            None
+    pub fn get_creep_spawn_info(&self) -> Option<(ObjectId<Mineral>, u8)> {
+        for (id, info) in self.sites.iter() {
+            let mineral_ready = info.mineral.ticks_to_regeneration().is_none_or(|t| t < 20);
+            if info.size == 0 && info.extractor_ready && mineral_ready {
+                return Some((*id, 5));
+            }
         }
+        None
+    }
+
+    pub fn export_containers(&self, transport: &mut TransportAllocator) {
+        self.sites
+            .values()
+            .filter_map(|s| match &s.container {
+                Some(ContainerInfo::Built(container)) => Some(container.clone()),
+                _ => None,
+            })
+            .for_each(|c| transport.register_export(c, Priority::High));
     }
 }

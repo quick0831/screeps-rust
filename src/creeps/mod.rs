@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use strum::EnumDiscriminants;
 
 use crate::path_finder::PathFinder;
-use crate::room::SharedData;
+use crate::shard::SharedData;
 use crate::transport::TransportAllocation;
 use crate::transport::TransportAllocator;
 
@@ -43,4 +43,13 @@ pub enum CreepMemory {
     Upgrader,
     Builder,
     MineralMiner,
+}
+
+#[derive(Debug, Default)]
+pub struct RoleCount {
+    pub haulers: usize,
+    pub harvesters: usize,
+    pub upgraders: usize,
+    pub builders: usize,
+    pub mineral_miner: usize,
 }

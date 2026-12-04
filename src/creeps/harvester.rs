@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::creeps::RoleTrait;
 use crate::path_finder::PathFinder;
-use crate::room::SharedData;
+use crate::shard::SharedData;
 use crate::source::ContainerInfo;
 use crate::transport::TransportAllocation;
 use crate::transport::TransportAllocator;

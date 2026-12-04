@@ -1,4 +1,6 @@
 use screeps::Creep;
+use screeps::Mineral;
+use screeps::ObjectId;
 use screeps::action_error_codes::HarvestErrorCode;
 use screeps::action_error_codes::TransferErrorCode;
 use screeps::prelude::*;
@@ -6,12 +8,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::creeps::RoleTrait;
 use crate::path_finder::PathFinder;
-use crate::room::SharedData;
+use crate::shard::SharedData;
 use crate::transport::TransportAllocation;
 use crate::transport::TransportAllocator;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct MineralMiner {
+    target: ObjectId<Mineral>,
     #[serde(default)]
     state: State,
 }
@@ -26,8 +29,9 @@ enum State {
 }
 
 impl MineralMiner {
-    pub fn new() -> Self {
+    pub fn new(target: ObjectId<Mineral>) -> Self {
         Self {
+            target,
             state: State::default(),
         }
     }
@@ -35,7 +39,7 @@ impl MineralMiner {
 
 impl RoleTrait for MineralMiner {
     fn register(&mut self, creep: &Creep, d: &mut SharedData, _transport: &mut TransportAllocator) {
-        d.mineral_manager.register_miner(creep);
+        d.mineral_manager.register_miner(creep, self.target);
     }
 
     fn run(
@@ -45,10 +49,12 @@ impl RoleTrait for MineralMiner {
         path_finder: &mut PathFinder,
         _transport: &TransportAllocation,
     ) {
-        let Some(container) = d.mineral_manager.get_container() else {
+        let Some(mineral) = self.target.resolve() else {
             return;
         };
-        let mineral = d.mineral_manager.get_mineral();
+        let Some(container) = d.mineral_manager.get_container(self.target) else {
+            return;
+        };
 
         if self.state == State::Stall
             || self.state == State::Harvest && creep.store().get_free_capacity(None) == 0

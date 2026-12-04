@@ -26,6 +26,7 @@ pub struct SourceInfo {
     pub source: Source,
     pub id: ObjectId<Source>,
     pub container: Option<ContainerInfo>,
+    room: Room,
     nearby_area: Vec<PositionedLookResult>,
     site: u8,
     alloced_sizes: Vec<u8>,
@@ -37,7 +38,7 @@ pub enum ContainerInfo {
     Constructing(ObjectId<ConstructionSite>),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct SourceAllocator {
     sources: Vec<SourceInfo>,
 }
@@ -48,15 +49,14 @@ pub struct SourceAllocator {
 const SLOTS_PER_SOURCE: u8 = 6;
 
 impl SourceAllocator {
-    pub fn new(sources: Vec<Source>, room: &Room) -> Self {
-        let sources: Vec<_> = sources
-            .into_iter()
-            .map(|s| ananlyze_source(s, room))
-            .collect();
-        for source in &sources {
-            put_containers(source, room);
+    pub fn register_source(&mut self, sources: Vec<Source>, room: &Room) {
+        for source in sources {
+            self.sources.push(ananlyze_source(source, room));
         }
-        SourceAllocator { sources }
+    }
+
+    pub fn put_containers(&self) {
+        self.sources.iter().for_each(put_containers);
     }
 
     pub fn source_info(&self) -> &[SourceInfo] {
@@ -150,18 +150,20 @@ pub fn ananlyze_source(source: Source, room: &Room) -> SourceInfo {
     }
 
     let id = source.id();
+    let room = room.clone();
 
     SourceInfo {
         source,
         id,
         container,
+        room,
         nearby_area,
         site,
         alloced_sizes: Vec::new(),
     }
 }
 
-pub fn put_containers(source: &SourceInfo, room: &Room) {
+pub fn put_containers(source: &SourceInfo) {
     if source.container.is_some() {
         return;
     }
@@ -189,7 +191,9 @@ pub fn put_containers(source: &SourceInfo, room: &Room) {
     };
 
     if let Err(err) =
-        room.create_construction_site(pos.x.u8(), pos.y.u8(), StructureType::Container, None)
+        source
+            .room
+            .create_construction_site(pos.x.u8(), pos.y.u8(), StructureType::Container, None)
     {
         warn!("Failed to place construction site for container ({pos}): {err}");
     }

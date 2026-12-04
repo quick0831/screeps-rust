@@ -1,22 +1,36 @@
 use std::collections::HashMap;
 
 use screeps::Creep;
+use screeps::Room;
 use screeps::RoomName;
 use screeps::StructureSpawn;
 use screeps::game;
 use screeps::prelude::*;
 use serde::Deserialize;
 use serde::Serialize;
+use strum::IntoDiscriminant as _;
 
-use crate::creeps::CreepMemory;
+use crate::construction_alloc::ConstructionAllocator;
+use crate::creeps::*;
+use crate::mineral::MineralManager;
+use crate::path_finder::PathFinder;
 use crate::room;
 use crate::room::RoomMemory;
+use crate::source::SourceAllocator;
 use crate::spawn::NewCreepInfo;
+use crate::spawn::process_spawning;
+use crate::transport::TransportAllocator;
 
 #[derive(Default, Serialize, Deserialize)]
 pub struct ShardMemory {
     room: HashMap<RoomName, RoomMemory>,
     creeps: HashMap<String, CreepMemory>,
+}
+
+pub struct SharedData {
+    pub construction_alloc: ConstructionAllocator,
+    pub source_alloc: SourceAllocator,
+    pub mineral_manager: MineralManager,
 }
 
 impl ShardMemory {
@@ -35,23 +49,71 @@ impl ShardMemory {
             })
             .collect();
 
-        let mut all_new_creeps = Vec::new();
+        let rooms: HashMap<RoomName, Room> = game::rooms().entries().collect();
 
-        for room in game::rooms().values() {
+        let mut role_count = RoleCount::default();
+        let mut transport = TransportAllocator::new();
+        let mut d = SharedData {
+            construction_alloc: ConstructionAllocator::default(),
+            source_alloc: SourceAllocator::default(),
+            mineral_manager: MineralManager::default(),
+        };
+
+        for (_, memory) in creep_mems.iter() {
+            match memory.discriminant() {
+                CreepRole::Hauler => role_count.haulers += 1,
+                CreepRole::Harvester => role_count.harvesters += 1,
+                CreepRole::Upgrader => role_count.upgraders += 1,
+                CreepRole::Builder => role_count.builders += 1,
+                CreepRole::MineralMiner => role_count.mineral_miner += 1,
+            }
+        }
+
+        for room in rooms.values() {
             let room_memory: &mut RoomMemory = self.room.entry(room.name()).or_default();
 
             let spawns = spawns
                 .iter()
-                .filter(|&s| s.room().is_some_and(|r| r == room))
+                .filter(|&s| s.room().is_some_and(|r| r == *room))
                 .cloned()
                 .collect();
 
-            let mut new_creeps =
-                room::process_room(room, room_memory, spawns, &mut creep_mems, time);
-
-            all_new_creeps.append(&mut new_creeps);
+            room::display_visual(room, room_memory, &role_count, time);
+            room::process_room(room.clone(), room_memory, spawns, &mut d, &mut transport);
         }
 
+        d.source_alloc.put_containers();
+        d.source_alloc.export_containers(&mut transport);
+        d.mineral_manager.export_containers(&mut transport);
+
+        // Register stage
+        for (creep, memory) in creep_mems.iter_mut() {
+            memory.register(creep, &mut d, &mut transport);
+        }
+
+        // Allocation stage
+        let transport = transport.allocate();
+        d.construction_alloc.allocate();
+
+        let mut path_finder = PathFinder::new(creep_mems.iter().map(|(creep, _)| creep));
+
+        // Execute stage
+        for (creep, memory) in creep_mems {
+            memory.run(&creep, &mut d, &mut path_finder, &transport);
+        }
+
+        // Path find stage
+        path_finder.process_movements();
+
+        let mut all_new_creeps = Vec::new();
+        for room in rooms.values() {
+            let spawns: Vec<StructureSpawn> = spawns
+                .iter()
+                .filter(|&s| s.room().is_some_and(|r| r == *room))
+                .cloned()
+                .collect();
+            all_new_creeps.append(&mut process_spawning(&d, room, &spawns, &role_count));
+        }
         for NewCreepInfo { name, mem } in all_new_creeps {
             self.creeps.insert(name, mem);
         }

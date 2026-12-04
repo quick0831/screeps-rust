@@ -1,5 +1,4 @@
 use log::warn;
-use screeps::Creep;
 use screeps::ResourceType;
 use screeps::Room;
 use screeps::StructureExtension;
@@ -10,19 +9,11 @@ use screeps::StructureTower;
 use screeps::TextAlign;
 use screeps::TextStyle;
 use screeps::find;
-#[allow(unused)]
-use screeps::prelude::*;
 use serde::Deserialize;
 use serde::Serialize;
-use strum::IntoDiscriminant as _;
 
-use crate::construction_alloc::ConstructionAllocator;
-use crate::creeps::*;
-use crate::mineral::MineralManager;
-use crate::path_finder::PathFinder;
-use crate::source::SourceAllocator;
-use crate::spawn::NewCreepInfo;
-use crate::spawn::process_spawning;
+use crate::creeps::RoleCount;
+use crate::shard::SharedData;
 use crate::tower;
 use crate::transport::Priority;
 use crate::transport::TransportAllocator;
@@ -30,25 +21,6 @@ use crate::transport::TransportAllocator;
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct RoomMemory {}
-
-pub struct SharedData {
-    pub spawns: Vec<StructureSpawn>,
-    pub room: Room,
-    pub source_alloc: SourceAllocator,
-    pub construction_alloc: ConstructionAllocator,
-    pub role_count: RoleCount,
-    pub energy: EnergyStatus,
-    pub mineral_manager: MineralManager,
-}
-
-#[derive(Debug, Default)]
-pub struct RoleCount {
-    pub haulers: usize,
-    pub harvesters: usize,
-    pub upgraders: usize,
-    pub builders: usize,
-    pub mineral_miner: usize,
-}
 
 #[derive(Debug, Default)]
 pub struct EnergyStatus {
@@ -60,14 +32,15 @@ pub fn process_room(
     room: Room,
     _room_memory: &mut RoomMemory,
     spawns: Vec<StructureSpawn>,
-    creep_mems: &mut [(Creep, &mut CreepMemory)],
-    time: u32,
-) -> Vec<NewCreepInfo> {
+    d: &mut SharedData,
+    transport: &mut TransportAllocator,
+) {
     if spawns.is_empty() {
-        return Vec::new();
+        return;
     }
     let sources: Vec<_> = room.find(find::SOURCES, None);
-    let source_alloc = SourceAllocator::new(sources, &room);
+    d.source_alloc.register_source(sources, &room);
+
     let construction_sites = room.find(find::MY_CONSTRUCTION_SITES, None);
     let my_structures = room.find(find::MY_STRUCTURES, None);
     let structures = room.find(find::STRUCTURES, None);
@@ -76,30 +49,16 @@ pub fn process_room(
         .cloned()
         .flat_map(|s| s.try_into())
         .collect();
-    let construction_alloc = ConstructionAllocator::new(construction_sites, repairables);
-    let role_count = RoleCount::default();
-    let energy = EnergyStatus {
-        available: room.energy_available(),
-        capacity: room.energy_capacity_available(),
-    };
+    d.construction_alloc
+        .register(construction_sites, repairables);
+
     let mineral = room.find(find::MINERALS, None).pop();
     let Some(mineral) = mineral else {
         warn!("Mineral not found in room {}", room.name());
-        return Vec::new();
+        return;
     };
-    let mineral_manager = MineralManager::new(mineral, &room);
-
-    let mut d = SharedData {
-        spawns,
-        room,
-        source_alloc,
-        construction_alloc,
-        role_count,
-        energy,
-        mineral_manager,
-    };
-
-    let mut transport = TransportAllocator::new();
+    let mineral_type = mineral.mineral_type();
+    d.mineral_manager.register_mineral(mineral, &room);
 
     let towers: Vec<StructureTower> = my_structures
         .iter()
@@ -108,26 +67,7 @@ pub fn process_room(
             _ => None,
         })
         .collect();
-    tower::run(&towers, &d.room, &mut transport);
-
-    for (_, memory) in creep_mems.iter_mut() {
-        match memory.discriminant() {
-            CreepRole::Hauler => d.role_count.haulers += 1,
-            CreepRole::Harvester => d.role_count.harvesters += 1,
-            CreepRole::Upgrader => d.role_count.upgraders += 1,
-            CreepRole::Builder => d.role_count.builders += 1,
-            CreepRole::MineralMiner => d.role_count.mineral_miner += 1,
-        }
-    }
-
-    // Register stage
-    for (creep, memory) in creep_mems.iter_mut() {
-        memory.register(creep, &mut d, &mut transport);
-    }
-
-    d.source_alloc.export_containers(&mut transport);
-
-    let mineral_type = d.mineral_manager.get_mineral().mineral_type();
+    tower::run(&towers, &room, transport);
 
     let storage: Option<StructureStorage> = my_structures
         .iter()
@@ -139,7 +79,7 @@ pub fn process_room(
         transport.register_export(s, Priority::Passive);
     }
 
-    d.spawns.iter().cloned().for_each(|s| {
+    spawns.iter().cloned().for_each(|s| {
         transport.register_import(s, Priority::High, ResourceType::Energy);
     });
 
@@ -150,49 +90,39 @@ pub fn process_room(
         .for_each(|s| {
             transport.register_import(s, Priority::High, ResourceType::Energy);
         });
+}
 
-    if let Some(container) = d.mineral_manager.get_container() {
-        transport.register_export(container, Priority::High);
-    }
-
-    // Allocation stage
-    let transport = transport.allocate();
-    d.construction_alloc.allocate();
-
-    let mut path_finder = PathFinder::new(creep_mems.iter().map(|(creep, _)| creep));
-
-    // Execute stage
-    for (creep, memory) in creep_mems {
-        memory.run(creep, &mut d, &mut path_finder, &transport);
-    }
-
-    // Path find stage
-    path_finder.process_movements();
-
-    let new_creep = process_spawning(&d);
-
-    let controller = d.room.controller().unwrap();
+pub fn display_visual(
+    room: &Room,
+    _room_memory: &mut RoomMemory,
+    role_count: &RoleCount,
+    time: u32,
+) {
+    let controller = room.controller().unwrap();
     let rcl = controller.level();
     let rcl_progress = controller.progress().unwrap_or(0);
     let rcl_progress_total = controller.progress_total().unwrap_or(0);
     let rcl_ratio = rcl_progress as f32 * 100. / rcl_progress_total as f32;
 
+    let energy = EnergyStatus {
+        available: room.energy_available(),
+        capacity: room.energy_capacity_available(),
+    };
+
     let texts: [String; _] = [
         format!("Time: {time}"),
-        format!("Energy: {} / {}", d.energy.available, d.energy.capacity),
+        format!("Energy: {} / {}", energy.available, energy.capacity),
         format!("RCL {rcl}: {rcl_progress} / {rcl_progress_total} ({rcl_ratio:.2}%)"),
-        format!("Haulers: {}", d.role_count.haulers),
-        format!("Harvesters: {}", d.role_count.harvesters),
-        format!("Upgraders: {}", d.role_count.upgraders),
-        format!("Builders: {}", d.role_count.builders),
-        format!("MineralMiner: {}", d.role_count.mineral_miner),
+        format!("Haulers: {}", role_count.haulers),
+        format!("Harvesters: {}", role_count.harvesters),
+        format!("Upgraders: {}", role_count.upgraders),
+        format!("Builders: {}", role_count.builders),
+        format!("MineralMiner: {}", role_count.mineral_miner),
     ];
 
     let style = TextStyle::default().align(TextAlign::Left);
-    let visual = d.room.visual();
+    let visual = room.visual();
     for (idx, text) in texts.into_iter().enumerate() {
         visual.text(0., (idx + 1) as f32, text, Some(style.clone()));
     }
-
-    new_creep
 }

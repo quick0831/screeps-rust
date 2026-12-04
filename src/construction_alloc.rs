@@ -17,9 +17,9 @@ use screeps::prelude::*;
 use serde::Deserialize;
 use serde::Serialize;
 
-use crate::room::RoleCount;
+use crate::creeps::RoleCount;
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct ConstructionAllocator {
     creeps: BTreeMap<ObjectId<Creep>, CreepInfo>,
     sites: Vec<SiteBasicInfo>,
@@ -64,63 +64,62 @@ struct TargetInfo {
 }
 
 impl ConstructionAllocator {
-    pub fn new(
+    pub fn register(
+        &mut self,
         construction_sites: Vec<ConstructionSite>,
         repairables: Vec<RepairableObject>,
-    ) -> Self {
-        let creeps = BTreeMap::new();
-        let sites = construction_sites
-            .into_iter()
-            .filter_map(|c| {
-                Some(SiteBasicInfo {
-                    id: c.try_id()?,
-                    pos: c.pos(),
-                    request_energy: c.progress_total() - c.progress(),
-                })
-            })
-            .collect();
-        let repairables = repairables
-            .into_iter()
-            .filter_map(|s| match s {
-                RepairableObject::Rampart(ref rampart) => {
-                    // Repairs up to 25_000_000 hits
-                    let hits = rampart.hits();
-                    let hit_ratio = Rational32::new(hits as i32, 50_000);
-                    let need_fix = hit_ratio < Rational32::new(500, 1);
-                    let request_energy = 25_000_000_u32.saturating_sub(hits).div_ceil(REPAIR_POWER);
-                    if need_fix {
-                        Some((s, hit_ratio, request_energy))
-                    } else {
-                        None
-                    }
-                }
-                _ => {
-                    let hits = s.hits();
-                    let hits_max = s.hits_max();
-                    let hit_ratio = Rational32::new(hits as i32, hits_max as i32);
-                    let target_ratio = Rational32::new(9, 10);
-                    let need_fix = hit_ratio < target_ratio;
-                    let target_hits = (target_ratio * hits_max as i32).ceil().to_integer() as u32;
-                    let request_energy = target_hits.saturating_sub(hits).div_ceil(REPAIR_POWER);
-                    if need_fix {
-                        Some((s, hit_ratio, request_energy))
-                    } else {
-                        None
-                    }
-                }
-            })
-            .map(|(s, hit_ratio, request_energy)| RepairBasicInfo {
-                id: s.id(),
-                pos: s.pos(),
-                hit_ratio,
-                request_energy,
-            })
-            .collect();
-        ConstructionAllocator {
-            creeps,
-            sites,
-            repairables,
+    ) {
+        for c in construction_sites {
+            let Some(id) = c.try_id() else { continue };
+            self.sites.push(SiteBasicInfo {
+                id,
+                pos: c.pos(),
+                request_energy: c.progress_total() - c.progress(),
+            });
         }
+
+        self.repairables.append(
+            &mut repairables
+                .into_iter()
+                .filter_map(|s| match s {
+                    RepairableObject::Rampart(ref rampart) => {
+                        // Repairs up to 25_000_000 hits
+                        let hits = rampart.hits();
+                        let hit_ratio = Rational32::new(hits as i32, 50_000);
+                        let need_fix = hit_ratio < Rational32::new(500, 1);
+                        let request_energy =
+                            25_000_000_u32.saturating_sub(hits).div_ceil(REPAIR_POWER);
+                        if need_fix {
+                            Some((s, hit_ratio, request_energy))
+                        } else {
+                            None
+                        }
+                    }
+                    _ => {
+                        let hits = s.hits();
+                        let hits_max = s.hits_max();
+                        let hit_ratio = Rational32::new(hits as i32, hits_max as i32);
+                        let target_ratio = Rational32::new(9, 10);
+                        let need_fix = hit_ratio < target_ratio;
+                        let target_hits =
+                            (target_ratio * hits_max as i32).ceil().to_integer() as u32;
+                        let request_energy =
+                            target_hits.saturating_sub(hits).div_ceil(REPAIR_POWER);
+                        if need_fix {
+                            Some((s, hit_ratio, request_energy))
+                        } else {
+                            None
+                        }
+                    }
+                })
+                .map(|(s, hit_ratio, request_energy)| RepairBasicInfo {
+                    id: s.id(),
+                    pos: s.pos(),
+                    hit_ratio,
+                    request_energy,
+                })
+                .collect(),
+        );
     }
 
     pub fn register_builder(&mut self, creep: &Creep, target: Option<ConstructionTask>) {
