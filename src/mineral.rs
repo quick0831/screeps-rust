@@ -133,11 +133,11 @@ impl MineralManager {
         }
     }
 
-    pub fn get_container(&self, target: ObjectId<Mineral>) -> Option<StructureContainer> {
+    pub fn get_site(&self, target: ObjectId<Mineral>) -> Option<(Mineral, StructureContainer)> {
         self.sites
             .get(&target)
             .and_then(|info| match &info.container {
-                Some(ContainerInfo::Built(c)) => Some(c.clone()),
+                Some(ContainerInfo::Built(c)) => Some((info.mineral.clone(), c.clone())),
                 _ => None,
             })
     }

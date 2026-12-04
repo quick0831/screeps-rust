@@ -49,10 +49,7 @@ impl RoleTrait for MineralMiner {
         path_finder: &mut PathFinder,
         _transport: &TransportAllocation,
     ) {
-        let Some(mineral) = self.target.resolve() else {
-            return;
-        };
-        let Some(container) = d.mineral_manager.get_container(self.target) else {
+        let Some((mineral, container)) = d.mineral_manager.get_site(self.target) else {
             return;
         };
 
