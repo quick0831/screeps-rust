@@ -209,24 +209,22 @@ impl PathFinder {
         let mut call_path_finder = |target, pos| {
             let result = match target {
                 PathType::Toward(target, range) => {
-                    let options = SearchOptions::new(&mut get_costmatrix).max_rooms(1);
+                    let options = SearchOptions::new(&mut get_costmatrix);
                     search(pos, target, range, Some(options))
                 }
                 PathType::Away(target, range) => {
                     let options = SearchOptions::new(&mut get_costmatrix)
                         .flee(true)
-                        .max_rooms(1)
                         .max_ops(100);
                     search(pos, target, range, Some(options))
                 }
                 PathType::TowardMulti(goals) => {
-                    let options = SearchOptions::new(&mut get_costmatrix).max_rooms(1);
+                    let options = SearchOptions::new(&mut get_costmatrix);
                     search_many(pos, goals.into_iter().map(SearchGoal::into), Some(options))
                 }
                 PathType::AwayMulti(goals) => {
                     let options = SearchOptions::new(&mut get_costmatrix)
                         .flee(true)
-                        .max_rooms(1)
                         .max_ops(100);
                     search_many(pos, goals.into_iter().map(SearchGoal::into), Some(options))
                 }
@@ -295,11 +293,13 @@ impl PathFinder {
 
             if let Some(room) = creep.room() {
                 let visual = room.visual();
+                let room_name = pos.room_name();
 
                 let offset = if idx % 2 == 0 { idx / 2 } else { -idx / 2 } as f32 * 0.05;
                 let points = Some(pos)
                     .into_iter()
                     .chain(path.iter().cloned())
+                    .filter(|p| p.room_name() == room_name)
                     .map(|p| {
                         let (x, y) = p.coords();
                         (x as f32, y as f32 + offset)
