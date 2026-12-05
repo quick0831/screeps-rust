@@ -36,9 +36,13 @@ pub fn process_room(
     d: &mut SharedData,
     transport: &mut TransportAllocator,
 ) {
-    if room.controller().is_none_or(|c| !c.my()) {
+    let Some(controller) = room.controller() else {
+        return;
+    };
+    if !controller.my() {
         return;
     }
+
     let sources: Vec<_> = room.find(find::SOURCES, None);
     d.source_alloc.register_source(sources, &room);
 
@@ -60,6 +64,7 @@ pub fn process_room(
     };
     let mineral_type = mineral.mineral_type();
     d.mineral_manager.register_mineral(mineral, &room);
+    d.upgrade_manager.register_controller(controller);
 
     let towers: Vec<StructureTower> = my_structures
         .iter()

@@ -24,6 +24,7 @@ mod source;
 mod spawn;
 mod tower;
 mod transport;
+mod upgrade;
 mod utils;
 
 type Map<K, V> = FxHashMap<K, V>;

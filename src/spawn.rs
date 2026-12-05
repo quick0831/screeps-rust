@@ -83,15 +83,15 @@ pub fn process_spawning(
             cost = body.iter().cloned().map(Part::cost).sum();
             name = format!("Builder{time}");
             mem = Builder::default().into();
-        } else if role_count.upgraders < 3 && energy.capacity - energy.available < 100 {
+        } else if let Some((target, spawn_size)) = d.upgrade_manager.get_creep_spawn_info() {
             let unit_part = [Part::Move, Part::Move, Part::Work, Part::Carry];
             let unit_cost: u32 = unit_part.map(Part::cost).into_iter().sum();
             let spawn_cap = (max(300, energy.capacity - 300) / unit_cost) as u8;
-            let spawn_size = min(5, spawn_cap) as usize;
+            let spawn_size = min(spawn_size, spawn_cap) as usize;
             cost = unit_cost * spawn_size as u32;
             body = unit_part.repeat(spawn_size);
             name = format!("Upgrader{time}");
-            mem = Upgrader::default().into();
+            mem = Upgrader::new(target).into();
         } else if let Some((target, spawn_size)) = d.mineral_manager.get_creep_spawn_info() {
             let mut b = vec![Part::Work; spawn_size as usize];
             b.push(Part::Move);

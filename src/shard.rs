@@ -21,6 +21,7 @@ use crate::source::SourceAllocator;
 use crate::spawn::NewCreepInfo;
 use crate::spawn::process_spawning;
 use crate::transport::TransportAllocator;
+use crate::upgrade::UpgradeManager;
 
 #[derive(Default, Serialize, Deserialize)]
 pub struct ShardMemory {
@@ -34,6 +35,7 @@ pub struct SharedData {
     pub source_alloc: SourceAllocator,
     pub mineral_manager: MineralManager,
     pub claim_manager: ClaimManager,
+    pub upgrade_manager: UpgradeManager,
 }
 
 impl ShardMemory {

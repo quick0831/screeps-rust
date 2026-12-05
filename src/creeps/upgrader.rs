@@ -1,5 +1,6 @@
 use screeps::Creep;
 use screeps::ResourceType;
+use screeps::RoomName;
 use screeps::action_error_codes::UpgradeControllerErrorCode;
 use screeps::action_error_codes::WithdrawErrorCode;
 use screeps::prelude::*;
@@ -13,17 +14,29 @@ use crate::transport::TransportAllocation;
 use crate::transport::TransportAllocator;
 use crate::transport::TransportTask;
 
-#[derive(Debug, Default, Serialize, Deserialize)]
-#[serde(default)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Upgrader {
     upgrading: bool,
+    target: RoomName,
     task: Option<TransportTask>,
     #[serde(skip)]
     task_handle: Option<ImportTaskHandle>,
 }
 
+impl Upgrader {
+    pub fn new(target: RoomName) -> Self {
+        Self {
+            upgrading: false,
+            target,
+            task: None,
+            task_handle: None,
+        }
+    }
+}
+
 impl RoleTrait for Upgrader {
-    fn register(&mut self, creep: &Creep, _d: &mut SharedData, transport: &mut TransportAllocator) {
+    fn register(&mut self, creep: &Creep, d: &mut SharedData, transport: &mut TransportAllocator) {
+        d.upgrade_manager.register_upgrader(creep, self.target);
         if creep.store().get(ResourceType::Energy).unwrap_or(0) == 0 {
             self.upgrading = false;
         }
@@ -40,7 +53,7 @@ impl RoleTrait for Upgrader {
     fn run(
         &mut self,
         creep: &Creep,
-        _d: &mut SharedData,
+        d: &mut SharedData,
         path_finder: &mut PathFinder,
         transport: &TransportAllocation,
     ) {
@@ -49,9 +62,9 @@ impl RoleTrait for Upgrader {
         }
 
         if self.upgrading {
-            let controller = creep.room().unwrap().controller().unwrap();
-            if let Err(UpgradeControllerErrorCode::NotInRange) =
-                creep.upgrade_controller(&controller)
+            if let Some(controller) = d.upgrade_manager.get_site(self.target)
+                && let Err(UpgradeControllerErrorCode::NotInRange) =
+                    creep.upgrade_controller(&controller)
             {
                 path_finder.move_to(creep, &controller, 3);
             }
