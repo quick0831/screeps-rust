@@ -14,7 +14,7 @@ use screeps::prelude::*;
 use crate::creeps::*;
 use crate::room::EnergyStatus;
 use crate::shard::SharedData;
-use crate::source::ContainerInfo;
+use crate::strategy::source::ContainerInfo;
 
 pub struct NewCreepInfo {
     pub name: String,

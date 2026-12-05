@@ -6,10 +6,10 @@ use screeps::action_error_codes::WithdrawErrorCode;
 use screeps::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::construction_alloc::ConstructionTask;
 use crate::creeps::RoleTrait;
 use crate::path_finder::PathFinder;
 use crate::shard::SharedData;
+use crate::strategy::construction::ConstructionTask;
 use crate::transport::ImportTaskHandle;
 use crate::transport::TransportAllocation;
 use crate::transport::TransportAllocator;

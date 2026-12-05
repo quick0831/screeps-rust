@@ -9,19 +9,19 @@ use serde::Serialize;
 use strum::IntoDiscriminant as _;
 
 use crate::Map;
-use crate::claim::ClaimManager;
-use crate::construction_alloc::ConstructionAllocator;
 use crate::creeps::*;
 use crate::manual::ManualControl;
-use crate::mineral::MineralManager;
 use crate::path_finder::PathFinder;
 use crate::room;
 use crate::room::RoomMemory;
-use crate::source::SourceAllocator;
 use crate::spawn::NewCreepInfo;
 use crate::spawn::process_spawning;
+use crate::strategy::claim::ClaimManager;
+use crate::strategy::construction::ConstructionAllocator;
+use crate::strategy::mineral::MineralManager;
+use crate::strategy::source::SourceAllocator;
+use crate::strategy::upgrade::UpgradeManager;
 use crate::transport::TransportAllocator;
-use crate::upgrade::UpgradeManager;
 
 #[derive(Default, Serialize, Deserialize)]
 pub struct ShardMemory {
