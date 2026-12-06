@@ -49,30 +49,41 @@ impl UpgradeManager {
 
     pub fn get_creep_spawn_info(&self) -> Option<(RoomName, u8)> {
         let max_creep_count = 5;
-        let (room_name, info) = self
-            .sites
-            .iter()
-            .filter(|(_, s)| (s.size.len() as u8) < max_creep_count)
-            .min_by_key(|(_, s)| s.size.len())?;
+        for (room_name, info) in &self.sites {
+            if (info.size.len() as u8) >= max_creep_count {
+                continue;
+            }
 
-        let mut spawn_total = CONTROLLER_MAX_UPGRADE_PER_TICK as u8;
-        let spawn_cap = 12;
+            let mut spawn_total = if info.controller.level() == 8 {
+                CONTROLLER_MAX_UPGRADE_PER_TICK as u8
+            } else {
+                30
+            };
 
-        let mut spawn_plan = Vec::new();
-        while spawn_total > 0 {
-            let size = min(spawn_total, spawn_cap);
-            spawn_total -= size;
-            spawn_plan.push(size);
+            if info.size.iter().sum::<u8>() >= spawn_total {
+                continue;
+            }
+
+            let spawn_cap = 12;
+
+            let mut spawn_plan = Vec::new();
+            while spawn_total > 0 {
+                let size = min(spawn_total, spawn_cap);
+                spawn_total -= size;
+                spawn_plan.push(size);
+            }
+
+            let plan = CreepSizePlanner {
+                current_sizes: &info.size,
+                target_plan: &spawn_plan,
+                max_creep_count,
+            };
+
+            if let Some(spawn_size) = plan.solve() {
+                let spawn_size = min(spawn_size, spawn_cap);
+                return Some((*room_name, spawn_size));
+            }
         }
-
-        let plan = CreepSizePlanner {
-            current_sizes: &info.size,
-            target_plan: &spawn_plan,
-            max_creep_count,
-        };
-
-        let spawn_size = plan.solve()?;
-
-        Some((*room_name, spawn_size))
+        None
     }
 }
