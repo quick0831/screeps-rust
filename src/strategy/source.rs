@@ -83,30 +83,31 @@ impl SourceAllocator {
     }
 
     pub fn get_creep_spawn_info(&self, spawn_cap: u8) -> Option<(ObjectId<Source>, u8)> {
-        let (id, info) = self
-            .sources
-            .iter()
-            .filter(|(_, s)| (s.alloced_sizes.len() as u8) < s.site)
-            .min_by_key(|(_, s)| s.alloced_sizes.len())?;
+        for (id, info) in &self.sources {
+            if (info.alloced_sizes.len() as u8) >= info.site {
+                continue;
+            }
 
-        let mut spawn_total = SLOTS_PER_SOURCE;
+            let mut spawn_total = SLOTS_PER_SOURCE;
 
-        let mut spawn_plan = Vec::new();
-        while spawn_total > 0 {
-            let size = min(spawn_total, spawn_cap);
-            spawn_total -= size;
-            spawn_plan.push(size);
+            let mut spawn_plan = Vec::new();
+            while spawn_total > 0 {
+                let size = min(spawn_total, spawn_cap);
+                spawn_total -= size;
+                spawn_plan.push(size);
+            }
+
+            let plan = CreepSizePlanner {
+                current_sizes: &info.alloced_sizes,
+                target_plan: &spawn_plan,
+                max_creep_count: info.site,
+            };
+
+            if let Some(spawn_size) = plan.solve() {
+                return Some((*id, spawn_size));
+            }
         }
-
-        let plan = CreepSizePlanner {
-            current_sizes: &info.alloced_sizes,
-            target_plan: &spawn_plan,
-            max_creep_count: info.site,
-        };
-
-        let spawn_size = plan.solve()?;
-
-        Some((*id, spawn_size))
+        None
     }
 
     pub fn export_containers(&self, transport: &mut TransportAllocator) {
