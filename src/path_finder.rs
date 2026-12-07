@@ -266,7 +266,16 @@ impl PathFinder {
             };
             let CachedPath { valid, path, .. } = entry.get_mut();
 
-            path.pop_front_if(|p| *p == pos);
+            // a point might be skipped if crossing room border
+            if let Some(second) = path.get(1).copied()
+                && second == pos
+            {
+                path.pop_front();
+                path.pop_front();
+            } else {
+                path.pop_front_if(|p| *p == pos);
+            }
+
             let Some(direction) = path.front().and_then(|p| pos.get_direction_to(*p)) else {
                 continue;
             };
