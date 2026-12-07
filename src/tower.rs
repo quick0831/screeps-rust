@@ -5,6 +5,7 @@ use screeps::StructureObject;
 use screeps::StructureTower;
 use screeps::TOWER_CAPACITY;
 use screeps::find;
+use screeps::find::CREEPS;
 use screeps::prelude::*;
 
 use crate::transport::Priority;
@@ -37,6 +38,18 @@ pub fn run(towers: &[StructureTower], room: &Room, transport: &mut TransportAllo
         })
         .collect();
 
+    let damaged_creeps: Vec<_> = room
+        .find(CREEPS, None)
+        .into_iter()
+        .filter_map(|creep| {
+            let dmg = creep.hits_max() - creep.hits();
+            match dmg {
+                0 => None,
+                _ => Some((creep, dmg)),
+            }
+        })
+        .collect();
+
     for tower in towers {
         let center = tower.pos();
 
@@ -51,6 +64,12 @@ pub fn run(towers: &[StructureTower], room: &Room, transport: &mut TransportAllo
 
         if let Some(closest_hostile) = center.find_closest_by_range(find::HOSTILE_CREEPS) {
             let _ = tower.attack(&closest_hostile);
+            continue;
+        }
+
+        let nearest_damaged_creep = damaged_creeps.iter().max_by_key(|(_, dmg)| *dmg);
+        if let Some((creep, _)) = nearest_damaged_creep {
+            let _ = tower.heal(creep);
             continue;
         }
 
