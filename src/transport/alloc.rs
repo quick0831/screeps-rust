@@ -43,7 +43,7 @@ pub(super) struct Info {
 pub(super) struct ImportInfo {
     pub target: ResourceImport,
     pub priority: Priority,
-    pub res: ResourceType,
+    pub res: Option<ResourceType>,
     pub amount: u32,
     pub pos: Position,
 }
@@ -163,10 +163,10 @@ impl TransportAllocator {
         &mut self,
         import: impl Into<ResourceImport>,
         priority: Priority,
-        res: ResourceType,
+        res: Option<ResourceType>,
     ) {
         let target = import.into();
-        let amount = target.store().get_free_capacity(Some(res)) as u32;
+        let amount = target.store().get_free_capacity(res) as u32;
         let pos = target.pos();
         if amount > 0 {
             self.imports.push(ImportInfo {

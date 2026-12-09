@@ -62,7 +62,6 @@ pub fn process_room(
         warn!("Mineral not found in room {}", room.name());
         return;
     };
-    let mineral_type = mineral.mineral_type();
     d.mineral_manager.register_mineral(mineral, &room);
     d.upgrade_manager.register_controller(controller);
 
@@ -80,13 +79,12 @@ pub fn process_room(
         .cloned()
         .find_map(|s| s.try_into().ok());
     if let Some(s) = storage {
-        transport.register_import(s.clone(), Priority::Passive, ResourceType::Energy);
-        transport.register_import(s.clone(), Priority::Passive, mineral_type);
+        transport.register_import(s.clone(), Priority::Passive, None);
         transport.register_export(s, Priority::Passive);
     }
 
     spawns.iter().cloned().for_each(|s| {
-        transport.register_import(s, Priority::High, ResourceType::Energy);
+        transport.register_import(s, Priority::High, Some(ResourceType::Energy));
     });
 
     my_structures
@@ -94,7 +92,7 @@ pub fn process_room(
         .cloned()
         .filter_map(|s| -> Option<StructureExtension> { s.try_into().ok() })
         .for_each(|s| {
-            transport.register_import(s, Priority::High, ResourceType::Energy);
+            transport.register_import(s, Priority::High, Some(ResourceType::Energy));
         });
 }
 

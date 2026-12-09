@@ -60,7 +60,7 @@ pub fn run(towers: &[StructureTower], room: &Room, transport: &mut TransportAllo
         } else {
             Priority::Low
         };
-        transport.register_import(tower.clone(), priority, ResourceType::Energy);
+        transport.register_import(tower.clone(), priority, Some(ResourceType::Energy));
 
         if let Some(closest_hostile) = center.find_closest_by_range(find::HOSTILE_CREEPS) {
             let _ = tower.attack(&closest_hostile);
