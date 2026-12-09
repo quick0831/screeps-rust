@@ -56,7 +56,7 @@ pub fn run(towers: &[StructureTower], room: &Room, transport: &mut TransportAllo
         let store = tower.store();
         let energy_available = store.get(ResourceType::Energy).unwrap_or(0);
         let priority = if energy_available < ENERGY_THRESHOLD {
-            Priority::High
+            Priority::Medium
         } else {
             Priority::Low
         };

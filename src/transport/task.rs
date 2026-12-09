@@ -69,6 +69,7 @@ impl From<ExportTaskHandle> for BidirTaskHandle {
 pub enum Priority {
     Passive,
     Low,
+    Medium,
     High,
 }
 
