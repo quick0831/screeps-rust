@@ -8,6 +8,7 @@ use crate::transport::BidirTaskHandle;
 use crate::transport::ExportTaskHandle;
 use crate::transport::ImportTaskHandle;
 use crate::transport::Priority;
+use crate::transport::ResourceMap;
 use crate::transport::Store;
 use crate::transport::TransportTask;
 use crate::transport::resource::ResourceExport;
@@ -52,7 +53,7 @@ pub(super) struct ImportInfo {
 pub(super) struct ExportInfo {
     pub target: ResourceExport,
     pub priority: Priority,
-    pub store: Store,
+    pub resource: ResourceMap,
     pub pos: Position,
 }
 
@@ -145,15 +146,26 @@ impl TransportAllocator {
         ExportTaskHandle::new(self.next_id())
     }
 
-    pub fn register_export(&mut self, export: impl Into<ResourceExport>, priority: Priority) {
+    pub fn register_export(
+        &mut self,
+        export: impl Into<ResourceExport>,
+        priority: Priority,
+        res: Option<ResourceType>,
+    ) {
         let target = export.into();
         let store: Store = target.store().into();
+        let resource: ResourceMap;
+        if let Some(res) = res {
+            resource = (res, store.get(res)).into();
+        } else {
+            resource = store.into();
+        };
         let pos = target.pos();
-        if !store.is_empty() {
+        if !resource.is_empty() {
             self.exports.push(ExportInfo {
                 target,
                 priority,
-                store,
+                resource,
                 pos,
             });
         }

@@ -21,7 +21,7 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
     let all_res_types: Set<ResourceType> = allocator
         .exports
         .iter()
-        .flat_map(|info| info.store.store_types())
+        .flat_map(|info| info.resource.keys())
         .collect();
     let all_res_types: Vec<_> = all_res_types.iter().copied().collect();
 
@@ -33,7 +33,7 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
             TransportTask::Pickup { id, res } => {
                 if let Some(export) = allocator.exports.iter_mut().find(|ex| ex.target.id() == id) {
                     export
-                        .store
+                        .resource
                         .saturating_sub(res, info.store.unused_capacity());
                 }
             }
@@ -47,7 +47,7 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
         }
     }
 
-    allocator.exports.retain(|info| !info.store.is_empty());
+    allocator.exports.retain(|info| !info.resource.is_empty());
     allocator.imports.retain(|info| info.amount > 0);
 
     // exports
@@ -68,13 +68,13 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
     let structure_export: ResourceMap = allocator
         .exports
         .iter()
-        .map(|info| info.store.clone().into())
+        .map(|info| info.resource.clone())
         .sum();
     let structure_export_active: ResourceMap = allocator
         .exports
         .iter()
         .filter(|info| info.priority != Priority::Passive)
-        .map(|info| info.store.clone().into())
+        .map(|info| info.resource.clone())
         .sum();
 
     // imports
@@ -168,7 +168,7 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
                 .iter()
                 .enumerate()
                 .filter_map(|(idx, export)| {
-                    let store = ResourceMap::min(&export.store.clone().into(), &export_requested);
+                    let store = ResourceMap::min(&export.resource.clone(), &export_requested);
                     let res = match info.task_type {
                         TaskType::Import(res) => res,
                         _ => store.keys().next()?,
@@ -202,10 +202,10 @@ pub fn solve(mut allocator: TransportAllocator) -> TransportAllocation {
             (_, Some((id, _, res))) => {
                 let mut export = allocator.exports.swap_remove(id);
                 let id = export.target.id();
-                let amount = min(export.store.get(res), info.store.unused_capacity());
+                let amount = min(export.resource.get(res), info.store.unused_capacity());
                 export_requested -= (res, amount);
-                export.store.saturating_sub(res, amount);
-                if !export.store.is_empty() {
+                export.resource.saturating_sub(res, amount);
+                if !export.resource.is_empty() {
                     allocator.exports.push(export);
                 }
                 TransportTask::Pickup { id, res }

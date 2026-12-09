@@ -117,7 +117,7 @@ impl SourceAllocator {
                 Some(ContainerInfo::Built(container)) => Some(container.clone()),
                 _ => None,
             })
-            .for_each(|c| transport.register_export(c, Priority::High));
+            .for_each(|c| transport.register_export(c, Priority::High, None));
     }
 }
 

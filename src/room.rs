@@ -81,7 +81,7 @@ pub fn process_room(
         .find_map(|s| s.try_into().ok());
     if let Some(s) = &storage {
         transport.register_import(s.clone(), Priority::Passive, None);
-        transport.register_export(s.clone(), Priority::Passive);
+        transport.register_export(s.clone(), Priority::Passive, None);
     }
 
     spawns.iter().cloned().for_each(|s| {
