@@ -47,13 +47,13 @@ pub fn process_factory(
                 transport.register_import(factory.clone(), Priority::Low, Some(res));
             }
         }
-        // TODO: Output product
-        /*
         for res in store.store_types() {
             if !recipe.components.contains_key(&res) {
                 transport.register_export(factory.clone(), Priority::Low, Some(res));
             }
         }
-        */
+    } else {
+        // Export all
+        transport.register_export(factory.clone(), Priority::Low, None);
     }
 }

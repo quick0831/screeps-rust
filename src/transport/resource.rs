@@ -27,6 +27,7 @@ pub enum ResourceExport {
     Spawn(StructureSpawn),
     Extension(StructureExtension),
     Storage(StructureStorage),
+    Factory(StructureFactory),
 }
 
 // Contract: All variant must implement `Transferable`
@@ -48,6 +49,7 @@ impl ResourceExport {
             Self::Spawn(spawn) => ResourceExportId::Spawn(spawn.id()),
             Self::Extension(extension) => ResourceExportId::Extension(extension.id()),
             Self::Storage(storage) => ResourceExportId::Storage(storage.id()),
+            Self::Factory(factory) => ResourceExportId::Factory(factory.id()),
         }
     }
 }
@@ -72,6 +74,7 @@ impl HasStore for ResourceExport {
             Self::Spawn(spawn) => spawn.store(),
             Self::Extension(extension) => extension.store(),
             Self::Storage(storage) => storage.store(),
+            Self::Factory(factory) => factory.store(),
         }
     }
 }
@@ -100,6 +103,7 @@ impl AsRef<RoomObject> for ResourceExport {
             Self::Spawn(spawn) => spawn.as_ref(),
             Self::Extension(extension) => extension.as_ref(),
             Self::Storage(storage) => storage.as_ref(),
+            Self::Factory(factory) => factory.as_ref(),
         }
     }
 }
@@ -124,6 +128,7 @@ pub enum ResourceExportId {
     Spawn(ObjectId<StructureSpawn>),
     Extension(ObjectId<StructureExtension>),
     Storage(ObjectId<StructureStorage>),
+    Factory(ObjectId<StructureFactory>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -144,6 +149,7 @@ impl ResourceExportId {
             ResourceExportId::Spawn(id) => ResourceExport::Spawn(id.resolve()?),
             ResourceExportId::Extension(id) => ResourceExport::Extension(id.resolve()?),
             ResourceExportId::Storage(id) => ResourceExport::Storage(id.resolve()?),
+            ResourceExportId::Factory(id) => ResourceExport::Factory(id.resolve()?),
         })
     }
 }
