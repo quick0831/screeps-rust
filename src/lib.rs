@@ -11,6 +11,7 @@ use crate::memory::MemoryRoot;
 use crate::shard::ShardMemory;
 
 mod creeps;
+mod factory;
 mod logging;
 mod manual;
 mod memory;

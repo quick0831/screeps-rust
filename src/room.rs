@@ -14,6 +14,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 use crate::creeps::RoleCount;
+use crate::factory;
 use crate::shard::SharedData;
 use crate::tower;
 use crate::transport::Priority;
@@ -78,9 +79,9 @@ pub fn process_room(
         .iter()
         .cloned()
         .find_map(|s| s.try_into().ok());
-    if let Some(s) = storage {
+    if let Some(s) = &storage {
         transport.register_import(s.clone(), Priority::Passive, None);
-        transport.register_export(s, Priority::Passive);
+        transport.register_export(s.clone(), Priority::Passive);
     }
 
     spawns.iter().cloned().for_each(|s| {
@@ -94,6 +95,17 @@ pub fn process_room(
         .for_each(|s| {
             transport.register_import(s, Priority::High, Some(ResourceType::Energy));
         });
+
+    let factory = my_structures.iter().find_map(|s| match s {
+        StructureObject::StructureFactory(factory) => Some(factory),
+        _ => None,
+    });
+
+    if let Some(factory) = factory
+        && let Some(storage) = &storage
+    {
+        factory::process_factory(factory, storage, transport);
+    }
 }
 
 pub fn display_visual(

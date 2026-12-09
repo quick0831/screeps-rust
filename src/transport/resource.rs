@@ -4,6 +4,7 @@ use screeps::RoomObject;
 use screeps::Store;
 use screeps::StructureContainer;
 use screeps::StructureExtension;
+use screeps::StructureFactory;
 use screeps::StructureSpawn;
 use screeps::StructureStorage;
 use screeps::StructureTower;
@@ -37,6 +38,7 @@ pub enum ResourceImport {
     Tower(StructureTower),
     Storage(StructureStorage),
     Container(StructureContainer),
+    Factory(StructureFactory),
 }
 
 impl ResourceExport {
@@ -58,6 +60,7 @@ impl ResourceImport {
             Self::Tower(tower) => ResourceImportId::Tower(tower.id()),
             Self::Storage(storage) => ResourceImportId::Storage(storage.id()),
             Self::Container(container) => ResourceImportId::Container(container.id()),
+            Self::Factory(factory) => ResourceImportId::Factory(factory.id()),
         }
     }
 }
@@ -81,6 +84,7 @@ impl HasStore for ResourceImport {
             Self::Tower(tower) => tower.store(),
             Self::Storage(storage) => storage.store(),
             Self::Container(container) => container.store(),
+            Self::Factory(factory) => factory.store(),
         }
     }
 }
@@ -108,6 +112,7 @@ impl AsRef<RoomObject> for ResourceImport {
             Self::Tower(tower) => tower.as_ref(),
             Self::Storage(storage) => storage.as_ref(),
             Self::Container(container) => container.as_ref(),
+            Self::Factory(factory) => factory.as_ref(),
         }
     }
 }
@@ -129,6 +134,7 @@ pub enum ResourceImportId {
     Tower(ObjectId<StructureTower>),
     Storage(ObjectId<StructureStorage>),
     Container(ObjectId<StructureContainer>),
+    Factory(ObjectId<StructureFactory>),
 }
 
 impl ResourceExportId {
@@ -150,6 +156,7 @@ impl ResourceImportId {
             ResourceImportId::Tower(id) => ResourceImport::Tower(id.resolve()?),
             ResourceImportId::Storage(id) => ResourceImport::Storage(id.resolve()?),
             ResourceImportId::Container(id) => ResourceImport::Container(id.resolve()?),
+            ResourceImportId::Factory(id) => ResourceImport::Factory(id.resolve()?),
         })
     }
 }
