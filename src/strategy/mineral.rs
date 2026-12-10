@@ -158,6 +158,15 @@ impl MineralManager {
                 Some(ContainerInfo::Built(container)) => Some(container.clone()),
                 _ => None,
             })
-            .for_each(|c| transport.register_export(c, Priority::High, None));
+            .for_each(|c| {
+                let amount = c.store().get_used_capacity(None);
+                let priority = match amount {
+                    0..500 => Priority::Passive,
+                    500..900 => Priority::Low,
+                    900..1300 => Priority::Medium,
+                    1300.. => Priority::High,
+                };
+                transport.register_export(c, priority, None)
+            });
     }
 }
