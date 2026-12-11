@@ -47,7 +47,7 @@ impl UpgradeManager {
         self.sites.get(&target).map(|info| info.controller.clone())
     }
 
-    pub fn get_creep_spawn_info(&self) -> Option<(RoomName, u8)> {
+    pub fn get_creep_spawn_info(&self, spawn_cap: u8) -> Option<(RoomName, u8)> {
         let max_creep_count = 5;
         for (room_name, info) in &self.sites {
             if (info.size.len() as u8) >= max_creep_count {
@@ -63,8 +63,6 @@ impl UpgradeManager {
             if info.size.iter().sum::<u8>() >= spawn_total {
                 continue;
             }
-
-            let spawn_cap = 12;
 
             let mut spawn_plan = Vec::new();
             while spawn_total > 0 {

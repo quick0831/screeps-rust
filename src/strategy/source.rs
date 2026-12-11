@@ -104,6 +104,7 @@ impl SourceAllocator {
             };
 
             if let Some(spawn_size) = plan.solve() {
+                let spawn_size = min(spawn_size, spawn_cap);
                 return Some((*id, spawn_size));
             }
         }

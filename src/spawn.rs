@@ -49,6 +49,10 @@ pub fn process_spawning(
     let harvester_unit_cost: u32 = harvester_unit_part.map(Part::cost).into_iter().sum();
     let harvester_spawn_cap = (energy.capacity / harvester_unit_cost) as u8;
     let harvester_spawn_cap = if cold_start { 1 } else { harvester_spawn_cap };
+    let upgrader_unit_part = [Part::Move, Part::Move, Part::Work, Part::Carry];
+    let upgrader_unit_cost: u32 = upgrader_unit_part.map(Part::cost).into_iter().sum();
+    let upgrader_spawn_cap = (max(300, energy.capacity - 300) / upgrader_unit_cost) as u8;
+    let upgrader_spawn_cap = min(12, upgrader_spawn_cap);
 
     for spawn in spawns {
         let body;
@@ -83,13 +87,11 @@ pub fn process_spawning(
             cost = body.iter().cloned().map(Part::cost).sum();
             name = format!("Builder{time}");
             mem = Builder::default().into();
-        } else if let Some((target, spawn_size)) = d.upgrade_manager.get_creep_spawn_info() {
-            let unit_part = [Part::Move, Part::Move, Part::Work, Part::Carry];
-            let unit_cost: u32 = unit_part.map(Part::cost).into_iter().sum();
-            let spawn_cap = (max(300, energy.capacity - 300) / unit_cost) as u8;
-            let spawn_size = min(spawn_size, spawn_cap) as usize;
-            cost = unit_cost * spawn_size as u32;
-            body = unit_part.repeat(spawn_size);
+        } else if let Some((target, spawn_size)) =
+            d.upgrade_manager.get_creep_spawn_info(upgrader_spawn_cap)
+        {
+            cost = upgrader_unit_cost * spawn_size as u32;
+            body = upgrader_unit_part.repeat(spawn_size as usize);
             name = format!("Upgrader{time}");
             mem = Upgrader::new(target).into();
         } else if let Some((target, spawn_size)) = d.mineral_manager.get_creep_spawn_info() {
