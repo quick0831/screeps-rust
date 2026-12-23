@@ -383,9 +383,9 @@ dependencies = [
 
 [[package]]
 name = "screeps-game-api"
-version = "0.24.0"
+version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "045d3184848b5e93ecdb2cd28fc8e003172e796178f2b943c891ce7a86697e53"
+checksum = "507448570853bc7f86f67ead0037eef5b2052c6088c8d8dc8cd2dabe462e7367"
 dependencies = [
  "arrayvec",
  "enum-iterator",
