@@ -82,6 +82,9 @@ pub fn process_spawning(
             body = harvester_unit_part.repeat(spawn_size as usize);
             name = format!("Harvester{time}");
             mem = Harvester::new(target).into();
+        } else if cold_start {
+            // Inhibit spawning other creeps during cold start
+            break;
         } else if d.construction_alloc.get_creep_spawn_info(role_count) {
             body = vec![Part::Move, Part::Move, Part::Work, Part::Carry];
             cost = body.iter().cloned().map(Part::cost).sum();
